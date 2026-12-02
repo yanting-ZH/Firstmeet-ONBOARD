@@ -17,6 +17,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 import uvicorn
 import directory_api
+import policy_api
+import asyncio
 
 ROOT = Path(__file__).resolve().parent
 DB = Path(os.environ.get("ONBOARD_DB", ROOT / "data" / "onboard.sqlite"))
@@ -44,8 +46,18 @@ async def lifespan(application):
         with db:
             db.execute("BEGIN IMMEDIATE")
             directory_api.migrate(db)
+            policy_api.migrate(db)
+        pending = [r[0] for r in db.execute("SELECT id FROM policies WHERE status='排队中'")]
 
-    yield
+    async def recover():
+        for uid in pending:
+            await asyncio.to_thread(policy_api.parse,connect,uid)
+
+    recovery = asyncio.create_task(recover())
+    try:
+        yield
+    finally:
+        await recovery
 
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
@@ -178,6 +190,7 @@ def logout(request: Request):
     return response
 
 
+app.include_router(policy_api.router(connect,current))
 app.include_router(directory_api.router(connect, current, derive, ROLES))
 
 

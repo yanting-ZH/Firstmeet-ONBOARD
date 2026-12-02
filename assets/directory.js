@@ -13,6 +13,7 @@ function action(label, run) {
 function initDirectory(user) {
   directoryUser = user;
   el("manageNav").hidden = !["HR 管理员","系统管理员"].includes(user.role);
+  el("policyNav").hidden=el("manageNav").hidden;
   showPage("home");
 }
 function personLabel(person) {
@@ -23,14 +24,16 @@ function personLabel(person) {
 }
 let pageVersion = 0;
 async function showPage(page, notice="") {
+  clearTimeout(policyTimer);
   const version = ++pageVersion;
   el("directory").hidden = page === "home";
   el("welcome").hidden = page !== "home";
-  el("pageTitle").textContent = {home:"工作概览",org:"组织架构",staff:"员工管理"}[page];
+  el("pageTitle").textContent = {home:"工作概览",org:"组织架构",staff:"员工管理",library:"制度知识库",center:"制度中心"}[page];
   el("menu").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed",String(b.dataset.page===page)));
   const listing=el("listing"), actions=el("actions");
   listing.replaceChildren(); actions.replaceChildren(); el("notice").textContent=notice;
   try {
+    if (page==="library" || page==="center") await policyPage(page,version);
     if (page==="org") {
       const groups=await api("organization");
       if (version!==pageVersion) return;
