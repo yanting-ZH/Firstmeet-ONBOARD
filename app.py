@@ -19,6 +19,7 @@ import uvicorn
 import directory_api
 import policy_api
 import leave_api
+import model_api
 import asyncio
 
 ROOT = Path(__file__).resolve().parent
@@ -49,6 +50,7 @@ async def lifespan(application):
             directory_api.migrate(db)
             policy_api.migrate(db)
             leave_api.migrate(db)
+            model_api.migrate(db)
         pending = [r[0] for r in db.execute("SELECT id FROM policies WHERE status='排队中'")]
 
     async def recover():
@@ -192,6 +194,7 @@ def logout(request: Request):
     return response
 
 
+app.include_router(model_api.router(connect,current))
 app.include_router(leave_api.router(connect,current))
 app.include_router(policy_api.router(connect,current))
 app.include_router(directory_api.router(connect, current, derive, ROLES))
