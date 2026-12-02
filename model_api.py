@@ -69,16 +69,20 @@ def public(db):
                                       max_tokens=1024, version=0, verified=0)
 
 
-def probe(row):
+def completion(row, messages, *, structured=False):
     parts = urlsplit(row["endpoint"])
     path = parts.path.rstrip("/")
     if not path.endswith("/chat/completions"):
         path += "/chat/completions"
     connection = (HTTPSConnection if parts.scheme=="https" else HTTPConnection)(
-        parts.hostname, parts.port, timeout=25)
+        parts.hostname, parts.port, timeout=90 if structured else 25)
     payload = {"model":row["model"], "temperature":row["temperature"],
                "max_tokens":row["max_tokens"], "stream":False,
-               "messages":[{"role":"user","content":"连接测试，请只回复 OK。"}]}
+               "messages":messages}
+    if structured:
+        payload["response_format"]={"type":"json_object"}
+        if parts.hostname=="api.deepseek.com":
+            payload["thinking"]={"type":"disabled"}
     started = time.monotonic()
     key = protect(row["credential"], decrypt=True).decode()
     try:
@@ -99,7 +103,7 @@ def probe(row):
         if not isinstance(answer,str) or not answer.strip():
             raise ValueError
         usage = (result.get("usage") or {}).get("total_tokens")
-        return {"milliseconds":round((time.monotonic()-started)*1000),
+        return {"answer":answer,"milliseconds":round((time.monotonic()-started)*1000),
                 "tokens":usage if type(usage) is int and usage>=0 else None}
     except (OSError,ProtocolError):
         raise HTTPException(400,"无法连接模型服务，请检查地址、网络、证书和服务状态")
@@ -107,6 +111,11 @@ def probe(row):
         raise HTTPException(400,"模型服务未返回有效的对话结果，请检查接口兼容性")
     finally:
         connection.close()
+
+
+def probe(row):
+    result=completion(row,[{"role":"user","content":"连接测试，请只回复 OK。"}])
+    return {k:result[k] for k in ("milliseconds","tokens")}
 
 
 def router(connect,current):

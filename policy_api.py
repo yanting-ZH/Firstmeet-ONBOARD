@@ -1,4 +1,5 @@
 """制度原件、后台解析和制度可见范围。"""
+import weknora_search
 import base64
 import binascii
 from contextlib import closing
@@ -178,5 +179,7 @@ def router(connect,current):
             db.execute("UPDATE policies SET status=?,error='' WHERE id=?",(status,uid))
         if operation=="retry":
             tasks.add_task(parse,connect,uid)
+        if operation=="publish" and weknora_search.configured():
+            tasks.add_task(weknora_search.after_publish,connect,uid)
         return {"status":status}
     return api

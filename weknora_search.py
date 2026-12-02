@@ -1,0 +1,69 @@
+"""Local WeKnora v0.9.1 integration. Only indexed, visible IDs enter search."""
+from contextlib import closing
+import logging
+import json
+import os
+from http.client import HTTPConnection
+from urllib.parse import quote
+
+from fastapi import HTTPException
+
+
+def configured():
+    return bool(os.getenv("WEKNORA_KB_ID") and os.getenv("WEKNORA_API_KEY"))
+
+
+def post(path, data):
+    if not configured():
+        raise HTTPException(400,"请在本机运行配置中填写 WEKNORA_KB_ID 和 WEKNORA_API_KEY")
+    conn=HTTPConnection("127.0.0.1",8767,timeout=10)
+    try:
+        kb=quote(os.environ["WEKNORA_KB_ID"],safe="")
+        conn.request("POST",f"/api/v1/knowledge-bases/{kb}/{path}",json.dumps(data).encode(),
+                     {"X-API-Key":os.environ["WEKNORA_API_KEY"],"Content-Type":"application/json"})
+        res=conn.getresponse()
+        if res.status//100!=2:raise ValueError
+        return json.loads(res.read())["data"]
+    except (OSError,ValueError,KeyError):
+        raise HTTPException(502,"WeKnora 连接失败，请检查本机服务、知识库和密钥权限")
+    finally:conn.close()
+
+
+def sync(db, uid=None):
+    if not configured():raise HTTPException(400,"请先配置 WeKnora 知识库 ID 和 API Key")
+    kb=os.environ["WEKNORA_KB_ID"]
+    count=0
+    for doc in db.execute("SELECT id,title,body FROM policies WHERE status='已发布' AND (? IS NULL OR id=?)",(uid,uid)).fetchall():
+        with db:
+            db.execute("BEGIN IMMEDIATE")
+            if db.execute("SELECT 1 FROM wk_documents WHERE kb=? AND policy=?",(kb,doc["id"])).fetchone():continue
+            remote=post("knowledge/manual",{"title":doc["title"],"content":doc["body"]})
+            db.execute("INSERT INTO wk_documents VALUES(?,?,?)",(kb,doc["id"],remote["id"]))
+            count+=1
+    return {"count":count}
+
+
+def boost(db,question,docs,passages,scores):
+    if not configured() or not docs:return
+    allowed={d["id"] for d in docs}
+    mapping={r["remote"]:r["policy"] for r in db.execute("SELECT remote,policy FROM wk_documents WHERE kb=?",
+            (os.environ["WEKNORA_KB_ID"],)) if r["policy"] in allowed}
+    ids=list(mapping)
+    for offset in range(0,len(ids),20):
+        batch=ids[offset:offset+20]
+        hits=post("hybrid-search",{"query_text":question,"knowledge_ids":batch,"match_count":8})
+        for rank,hit in enumerate(hits or []):
+            remote=hit.get("knowledge_id")
+            if remote not in batch:continue
+            text=hit.get("content","")
+            for i,p in enumerate(passages):
+                if p["policy"]==mapping[remote] and text and (p["text"] in text or text in p["text"]):
+                    scores[i]+=20/(rank+1)
+
+
+def after_publish(connect,uid):
+    try:
+        with closing(connect()) as db:
+            sync(db,uid)
+    except Exception as exc:
+        logging.warning("WeKnora sync pending for policy %s (%s)",uid,type(exc).__name__)

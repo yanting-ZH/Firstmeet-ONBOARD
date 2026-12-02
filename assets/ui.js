@@ -27,6 +27,11 @@ async function render() {
     initDirectory(state.user);
     return;
   }
+  ++pageVersion;
+  clearTimeout(chatTimer);
+  currentChat=null;
+  el("recentChats").replaceChildren();
+  el("listing").replaceChildren();
   el("entry").reset();
   el("entry").elements.password.type = "password";
   el("entry").elements.password.autocomplete = setup ? "new-password" : "current-password";
