@@ -11,7 +11,7 @@ async function modelPage(version) {
     for(const [name,v] of Object.entries(attrs)) input.setAttribute(name,v);
     label.append(input);form.append(label);return input;
   }
-  const endpoint=field("接口地址","url",saved.endpoint,{required:"",placeholder:"兼容接口的基础地址（含 /v1）或完整对话地址"});
+  const endpoint=field("接口地址","url",saved.endpoint,{required:"",placeholder:"模型服务的基础地址或完整对话地址"});
   const model=field("模型名称","text",saved.model,{required:"",maxlength:"200"});
   const key=field("密钥","password","",{autocomplete:"new-password"});
   const temperature=field("回答随机度","number",saved.temperature,{min:"0",max:"1",step:"0.1",required:""});
@@ -26,10 +26,21 @@ async function modelPage(version) {
   function update(){
     key.required=!saved.version;
     key.placeholder=saved.version?"已加密保存，留空保留现有凭据":"填写模型服务密钥";
-    state.textContent=saved.version?"配置版本 "+saved.version+" · "+(saved.verified?"连接已验证":"待验证"):"尚未保存配置";
-    test.disabled=!saved.version;
+    state.textContent=saved.version?"配置版本 "+saved.version+" · "+(saved.verified?"连接已验证":"待验证"):"尚未保存配置，请先保存再测试。";
+    test.disabled=false;
   }
   async function submit(testing){
+    if ((!testing || !saved.version) && URL.canParse(endpoint.value) &&
+        new URL(endpoint.value).hostname==="platform.deepseek.com") {
+      message.textContent="这里填的是 DeepSeek 控制台地址。请将接口地址改为 https://api.deepseek.com，Flash 模型名填写 deepseek-flash，再保存配置。";
+      endpoint.focus();
+      return;
+    }
+    if(testing && !saved.version){
+      message.textContent="请先点击「保存配置」，保存成功后再测试连接。";
+      save.focus();
+      return;
+    }
     save.disabled=test.disabled=true;
     message.textContent=testing?"正在测试已保存的配置…":"正在保存…";
     try {
