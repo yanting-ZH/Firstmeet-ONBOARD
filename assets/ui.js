@@ -24,6 +24,7 @@ async function render() {
     el("welcome").textContent = overview.welcome;
     el("identity").textContent = state.user.name;
     el("role").textContent = state.user.department + " · " + state.user.role;
+    initDirectory(state.user);
     return;
   }
   el("entry").reset();

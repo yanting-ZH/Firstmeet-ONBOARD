@@ -16,6 +16,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 import uvicorn
+import directory_api
 
 ROOT = Path(__file__).resolve().parent
 DB = Path(os.environ.get("ONBOARD_DB", ROOT / "data" / "onboard.sqlite"))
@@ -40,7 +41,9 @@ async def lifespan(application):
         CREATE TABLE IF NOT EXISTS sessions (
             token TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires INTEGER NOT NULL);
         """)
-
+        with db:
+            db.execute("BEGIN IMMEDIATE")
+            directory_api.migrate(db)
 
     yield
 
@@ -128,6 +131,7 @@ def setup(data: Setup):
         uid = db.execute("""INSERT INTO users(name,account,department,role,salt,digest)
             VALUES(?,?,'系统管理','系统管理员',?,?)""",
             (data.name.strip(),data.account.strip(),salt,derive(data.password,salt))).lastrowid
+        db.execute("INSERT OR IGNORE INTO departments VALUES('系统管理')")
         return login_session(db, uid)
 
 
@@ -172,6 +176,9 @@ def logout(request: Request):
     response = JSONResponse({"ok":True})
     response.delete_cookie("sid")
     return response
+
+
+app.include_router(directory_api.router(connect, current, derive, ROLES))
 
 
 def existing_workspace(port):
