@@ -6,14 +6,13 @@ async function policyPage(page, version) {
   const data = await api(endpoint);
   if (version !== pageVersion) return;
   policyOptions = data;
-  const listing = el("listing"), actions = el("actions");
-  if (manage) actions.append(action("上传制度", () => policyForm(null)));
-  else {
+  const listing = el("listing");
+  if (!manage) {
     const hero = node("section", undefined, "policyHero");
     hero.append(node("h2","每一项制度，都有清晰的依据"),node("p",directoryUser.department+" · 可查看全员及本部门的有效制度"));
     listing.append(hero);
   }
-  const filters=node("div",undefined,"policyFilters"), cards=node("div",undefined,"groups");
+  const filters=node("div",undefined,"policyFilters"), cards=node("div",undefined,manage?"policyTableWrap":"groups");
   const search=node("input"); search.placeholder="按制度名称搜索";search.setAttribute("aria-label","制度名称");
   function select(label,values) {
     const field=node("select"); field.setAttribute("aria-label",label);
@@ -28,7 +27,10 @@ async function policyPage(page, version) {
       const button=action(label,()=>{status=label==="全部"?"":label;paint();});
       tabs.append(button);
     }
-    listing.append(tabs);
+    tabs.classList.add("policyTabs");
+    const toolbar=node("div",undefined,"policyToolbar");
+    const upload=action("上传制度",()=>policyForm(null));upload.className="primary";
+    toolbar.append(tabs,upload);listing.append(toolbar);
   }
   filters.append(search,category);
   if (manage) filters.append(dept);
@@ -45,19 +47,33 @@ async function policyPage(page, version) {
     cards.replaceChildren();
     const shown=items.filter(p=>p.title.includes(search.value.trim()) && (!category.value||p.category===category.value) &&
       (!manage||!dept.value||dept.value===p.scope) && (!status||p.status===status));
-    for (const p of shown) {
-      const card=node("section",undefined,"policyCard");
-      card.append(node("small","▤　"+(p.scope==="全员"?"全员可见":p.scope+"专属")+" · "+p.category),
-        node("h3",p.title),node("p","版本 "+p.version+" · "+p.effective+" 生效"));
-      if (manage) card.append(node("p",p.status+(p.error?" · "+p.error:"")));
-      card.append(action(manage?"查看详情":"查看制度正文",()=>policyDetail(p.id,manage)));
-      if (manage) {
-        card.append(action("编辑信息",()=>policyForm(p)));
-        if (["待发布","已下架"].includes(p.status)) card.append(action("发布",()=>run(p,"publish")));
-        if (p.status==="已发布") card.append(action("下架",()=>run(p,"withdraw")));
-        if (p.status==="失败") card.append(action("重试",()=>run(p,"retry")));
+    if (manage && shown.length) {
+      const table=node("table",undefined,"policyTable"), header=table.createTHead().insertRow();
+      ["制度名称 / 分类","适用范围","版本 / 生效日期","状态","操作"].forEach(h=>header.append(node("th",h)));
+      const body=table.createTBody();
+      for (const p of shown) {
+        const row=body.insertRow(), name=row.insertCell();
+        const detail=action(p.title,()=>policyDetail(p.id,true));
+        detail.className="policyTitle";name.append(detail,node("small",p.category));
+        row.insertCell().textContent=p.scope;
+        const version=row.insertCell();version.append(node("span",p.version),node("small",p.effective));
+        const state=row.insertCell();state.append(node("span",p.status,"policyStatus"));
+        if(p.error)state.append(node("small",p.error,"invalid"));
+        const controls=row.insertCell();
+        controls.append(action("编辑",()=>policyForm(p)));
+        if (["待发布","已下架"].includes(p.status)) controls.append(action("发布",()=>run(p,"publish")));
+        if (p.status==="已发布") controls.append(action("下架",()=>run(p,"withdraw")));
+        if (p.status==="失败") controls.append(action("重试",()=>run(p,"retry")));
       }
-      cards.append(card);
+      cards.append(table);
+    } else if (!manage) {
+      for (const p of shown) {
+        const card=node("section",undefined,"policyCard");
+        card.append(node("small","▤　"+(p.scope==="全员"?"全员可见":p.scope+"专属")+" · "+p.category),
+          node("h3",p.title),node("p","版本 "+p.version+" · "+p.effective+" 生效"),
+          action("查看制度正文",()=>policyDetail(p.id,false)));
+        cards.append(card);
+      }
     }
     if (!shown.length) cards.append(node("p","没有符合条件的制度，可调整筛选条件后再试。"));
     note.textContent=manage?"仅已发布、生效且适用员工部门的制度可用于回答。扫描件 PDF 需要先做文字识别。":
@@ -68,7 +84,8 @@ async function policyPage(page, version) {
     if (version!==pageVersion) return;
     const latest=await api(endpoint);
     if (version!==pageVersion) return;
-    items=latest.items;paint();schedule();
+    if (JSON.stringify(items)!==JSON.stringify(latest.items)) {items=latest.items;paint();}
+    schedule();
   }
   function schedule(){
     if(manage) policyTimer=setTimeout(()=>refresh().catch(err=>{
