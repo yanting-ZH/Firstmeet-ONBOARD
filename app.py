@@ -1,4 +1,4 @@
-from contextlib import closing
+from contextlib import asynccontextmanager, closing
 from hashlib import scrypt, sha256
 from pathlib import Path
 import hmac
@@ -7,7 +7,9 @@ import secrets
 import sqlite3
 import time
 import webbrowser
-from threading import Timer
+import errno
+import socket
+from http.client import HTTPConnection, HTTPException as HTTPClientError
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
@@ -17,8 +19,6 @@ import uvicorn
 
 ROOT = Path(__file__).resolve().parent
 DB = Path(os.environ.get("ONBOARD_DB", ROOT / "data" / "onboard.sqlite"))
-app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-app.mount("/assets", StaticFiles(directory=ROOT / "assets"), name="assets")
 ROLES = ("员工", "HR 管理员", "产品运营", "系统管理员")
 
 
@@ -28,8 +28,8 @@ def connect():
     return db
 
 
-@app.on_event("startup")
-def initialize():
+@asynccontextmanager
+async def lifespan(application):
     DB.parent.mkdir(exist_ok=True, parents=True)
     with closing(connect()) as db:
         db.executescript("""
@@ -40,6 +40,13 @@ def initialize():
         CREATE TABLE IF NOT EXISTS sessions (
             token TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires INTEGER NOT NULL);
         """)
+
+
+    yield
+
+
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+app.mount("/assets", StaticFiles(directory=ROOT / "assets"), name="assets")
 
 
 def derive(password, salt):
@@ -167,6 +174,45 @@ def logout(request: Request):
     return response
 
 
+def existing_workspace(port):
+    connection = HTTPConnection("127.0.0.1", port, timeout=1)
+    try:
+        connection.request("GET", "/")
+        response = connection.getresponse()
+        return response.status == 200 and "<title>初见 · 企业员工服务</title>".encode() in response.read(4096)
+    except (OSError, HTTPClientError):
+        return False
+    finally:
+        connection.close()
+
+
+class LocalServer(uvicorn.Server):
+    async def startup(self, sockets=None):
+        await super().startup(sockets)
+        if self.started:
+            webbrowser.open(f"http://127.0.0.1:{self.config.port}")
+
+
+def launch():
+    for port in (8765, *range(8768, 8778)):
+        with socket.socket() as listener:
+            if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+                listener.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            try:
+                listener.bind(("127.0.0.1", port))
+            except OSError as error:
+                if error.errno not in (errno.EADDRINUSE, errno.EACCES, 10048, 10013):
+                    raise
+                if existing_workspace(port):
+                    print(f"初见已在运行，正在打开 http://127.0.0.1:{port}")
+                    webbrowser.open(f"http://127.0.0.1:{port}")
+                    return
+                continue
+            print(f"初见工作空间：http://127.0.0.1:{port}", flush=True)
+            LocalServer(uvicorn.Config(app, host="127.0.0.1", port=port)).run(sockets=[listener])
+            return
+    raise SystemExit("本机启动端口均不可用，请关闭闲置服务后重试。")
+
+
 if __name__ == "__main__":
-    Timer(1, lambda: webbrowser.open("http://127.0.0.1:8765")).start()
-    uvicorn.run(app, host="127.0.0.1", port=8765)
+    launch()
