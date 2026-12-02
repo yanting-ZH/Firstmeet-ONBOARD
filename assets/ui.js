@@ -1,0 +1,62 @@
+const el = id => document.getElementById(id);
+let setup = false, management = false;
+async function api(path, data) {
+  const options = data === undefined ? {} : {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(data)};
+  const res = await fetch("/api/" + path, options);
+  const body = await res.json();
+  if (!res.ok) throw Error(typeof body.detail === "string" ? body.detail : "请检查输入内容");
+  return body;
+}
+function tab(admin) {
+  management = admin;
+  el("accountLabel").textContent = admin || setup ? "管理账号" : "员工编号 / 员工账号";
+  el("manager").setAttribute("aria-pressed", String(admin));
+  el("employee").setAttribute("aria-pressed", String(!admin));
+  el("message").textContent = "";
+}
+async function render() {
+  const state = await api("state");
+  setup = state.setup;
+  el("auth").hidden = !!state.user;
+  el("workspace").hidden = !state.user;
+  if (state.user) {
+    const overview = await api("overview?management=" + (state.user.role !== "员工"));
+    el("welcome").textContent = overview.welcome;
+    el("identity").textContent = state.user.name;
+    el("role").textContent = state.user.department + " · " + state.user.role;
+    return;
+  }
+  el("entry").reset();
+  el("entry").elements.password.type = "password";
+  el("entry").elements.password.autocomplete = setup ? "new-password" : "current-password";
+  el("title").textContent = setup ? "创建你的工作空间" : "登录初见";
+  el("submit").textContent = setup ? "创建并进入工作空间" : "登录";
+  el("tabs").hidden = el("foot").hidden = el("forgot").hidden = setup;
+  el("nameLabel").hidden = !setup;
+  el("entry").elements.name.required = setup;
+  tab(management);
+}
+el("employee").onclick = () => tab(false);
+el("manager").onclick = () => tab(true);
+el("show").onchange = e => el("entry").elements.password.type = e.target.checked ? "text" : "password";
+el("forgot").onclick = () => el("message").textContent = "请联系公司 HR 或系统管理员重置密码";
+el("entry").onsubmit = async e => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(e.target));
+  try {
+    await api(setup ? "setup" : "login", {...data, management});
+    e.target.reset();
+    await render();
+  } catch (err) {el("message").textContent = err.message;}
+};
+el("exit").onclick = async () => {await api("logout", {}); await render();};
+el("change").onclick = () => {el("passwordForm").reset(); el("changeError").textContent=""; el("dialog").showModal();};
+el("cancel").onclick = () => el("dialog").close();
+el("passwordForm").onsubmit = async e => {
+  e.preventDefault();
+  try {
+    await api("password", Object.fromEntries(new FormData(e.target)));
+    el("dialog").close();
+  } catch(err) {el("changeError").textContent = err.message;}
+};
+render().catch(() => {el("auth").hidden=false; el("message").textContent="工作空间连接失败，请刷新重试";});

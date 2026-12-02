@@ -1,0 +1,15 @@
+# 初见 Onboard
+
+在 PyCharm 打开本目录，选择 Python 3.11 解释器。新建环境时先执行 `python -m pip install -r requirements.txt`。运行 app.py，浏览器会打开 http://127.0.0.1:8765 。使用系统 Python 3.11 时也可以双击“启动初见.cmd”。停止 PyCharm 的运行进程或关闭启动窗口即可停止服务。
+
+首次打开创建管理员。以后管理员选择“管理后台”，员工选择“员工登录”。阶段 2 开始提供员工维护。账户和会话保存在 data/onboard.sqlite，备份业务数据时先停止服务，再单独复制 data 目录。
+
+## 阶段版本
+
+`git switch -c review-stage-1 stage-1` 从阶段 1 标签创建验收分支。标签保存代码，业务数据库单独保存在本机。
+
+## WeKnora
+
+官方 main 源码快照在 vendor/WeKnora-main，提交 975b10c3df8b99c6ec0917fb034e5d4a6dadec71。全新检出本项目时可从 https://codeload.github.com/Tencent/WeKnora/zip/975b10c3df8b99c6ec0917fb034e5d4a6dadec71 获取并解压到该目录。第三方源码、本机凭据与数据库均排除在初见的 Git 历史之外。
+
+本机已按该源码版本配置 v0.9.1 镜像。Windows 重启并启动 Docker Desktop 后，在 vendor/WeKnora-main 目录执行 `docker compose up -d --wait`，用 `docker compose ps` 检查服务，打开 http://127.0.0.1:8766 。API 使用回环端口 8767。停止使用 `docker compose down`。保留 .env 和 Docker 数据卷以供下次启动。模型配置和与初见的知识库联调在后续阶段进行。
