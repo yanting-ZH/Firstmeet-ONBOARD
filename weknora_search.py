@@ -37,7 +37,7 @@ def sync(db, uid=None):
         with db:
             db.execute("BEGIN IMMEDIATE")
             if db.execute("SELECT 1 FROM wk_documents WHERE kb=? AND policy=?",(kb,doc["id"])).fetchone():continue
-            remote=post("knowledge/manual",{"title":doc["title"],"content":doc["body"]})
+            remote=post("knowledge/manual",{"title":doc["title"],"content":doc["body"],"status":"publish"})
             db.execute("INSERT INTO wk_documents VALUES(?,?,?)",(kb,doc["id"],remote["id"]))
             count+=1
     return {"count":count}
