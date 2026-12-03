@@ -34,6 +34,7 @@ function formPanel(title,fields,submitLabel,submit){
     e.preventDefault();button.disabled=true;
     try{await submit();dialog.close();}catch(err){error.textContent=err.message;}finally{button.disabled=false;}
   };
+  return dialog;
 }
 function svcAction(title,fn){
   return action(title,async()=>{try{await fn();}catch(err){el("notice").textContent=err.message;}});

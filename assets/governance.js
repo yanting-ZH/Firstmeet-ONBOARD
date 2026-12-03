@@ -95,6 +95,16 @@ async function analyticsPage(version){
   selector.onchange=()=>load().catch(e=>el("notice").textContent=e.message);await load();
 }
 
+function compareClauses(item){
+  const grid=node("div",undefined,"clauseCompare");
+  for(const [label,side] of [["待发布原文",item.new],["已发布原文",item.old]]){
+    const part=node("section");
+    part.append(node("strong",label),node("small",side.title+" · 版本 "+side.version+" · 第 "+side.line+" 行"),node("blockquote",side.text));
+    grid.append(part);
+  }
+  return grid;
+}
+
 async function conflictPage(version,policyId){
   const docs=await govApi("conflicts");if(version!==pageVersion)return;
   const list=el("listing"),panel=node("section"),doc=dropdown(docs.map(d=>[d.title+" · "+d.version,d.id]));
@@ -117,19 +127,27 @@ async function conflictPage(version,policyId){
       catch(err){message.textContent=err.message;}
     });
     publish.disabled=Boolean(pending||blocked);
-    panel.replaceChildren(node("h3","候选 "+items.length+" 项 · 待确认 "+pending),message,publish);
+    const summary=node("div",undefined,"reviewSummary"),counts=node("div");
+    counts.append(node("h3","待核对 "+pending+" 项"),message);summary.append(counts,publish);
+    const queue=node("div",undefined,"reviewQueue"),history=fold("已核对条文（"+(items.length-pending)+"）");
+    history.className="reviewHistory";
+    const expanded=panel.querySelector(".reviewHistory")?.open&&panel.dataset.doc===id;
+    history.open=Boolean(expanded);panel.dataset.doc=id;
+    panel.replaceChildren(summary,queue);
+    if(items.length>pending)panel.append(history);
     for(const i of items){
-      const card=devCard(i.kind),grid=node("div",undefined,"debugGrid");
-      for(const [name,side] of [["待发布",i.new],["已发布",i.old]]){
-        const part=node("section");part.append(node("strong",name+" · "+side.title+" · "+side.version+" · 第 "+side.line+" 行"),node("p",side.text));grid.append(part);
-      }
-      card.append(grid,node("p",i.review?i.review.verdict+" · "+i.review.actor+" · "+i.review.reason:"待核对"),
-        action("核对差异",()=>{
-          const verdict=dropdown([["确实冲突，需要处理","确实冲突"],["不冲突，只是情境不同","不冲突"]],i.review?.verdict),reason=textField(i.review?.reason||"",true);reason.required=true;
-          formPanel("核对差异",[labeled("负责人结论",verdict),labeled("判断理由",reason)],"保存确认",async()=>{
-            await govApi("conflicts/"+id,{key:i.key,verdict:verdict.value,reason:reason.value});await scan();
-          });
-        }));panel.append(card);
+      const card=node("article",undefined,"clauseCard"),head=node("div",undefined,"clauseHead");
+      head.append(node("h3",i.kind),action(i.review?"修改判断":"核对差异",()=>{
+        const verdict=dropdown([["请选择判断",""],["确实冲突，需要处理","确实冲突"],["不冲突，只是情境不同","不冲突"]],i.review?.verdict||"");
+        const reason=textField(i.review?.reason||"",true);verdict.required=reason.required=true;
+        const form=formPanel("核对差异 · "+i.kind,[compareClauses(i),labeled("判断结果",verdict),labeled("判断理由",reason)],"保存确认",async()=>{
+          await govApi("conflicts/"+id,{key:i.key,verdict:verdict.value,reason:reason.value});await scan();
+        });
+        form.classList.add("clauseDialog");
+      }));
+      card.append(head,compareClauses(i));
+      if(i.review)card.append(node("p",i.review.verdict+" · "+i.review.actor+" · "+i.review.reason,"reviewOutcome"));
+      (i.review?history:queue).append(card);
     }
   }
   doc.onchange=()=>scan().catch(e=>el("notice").textContent=e.message);await scan();

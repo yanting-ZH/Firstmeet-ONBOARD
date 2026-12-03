@@ -47,7 +47,14 @@ async function policyPage(page, version) {
       el("notice").textContent=p.title+" 已发布";
       await refresh();
     }catch(err){
-      feedback.set(p.id,{message:err.message,review:err.policyAction==="review-conflicts"});
+      if(version!==pageVersion)return;
+      if(err.policyAction==="review-conflicts"){
+        const {dialog,body}=dialogPanel("发布前需要核对制度");
+        const go=action("去处理",()=>{dialog.close();showPage("conflicts","",p.id);});go.className="primary";
+        const choices=node("div",undefined,"reviewChoices");
+        choices.append(action("稍后处理",()=>dialog.close()),go);
+        body.append(node("strong",p.title+" · "+p.version),node("p",err.message),choices);
+      }else feedback.set(p.id,{message:err.message});
     }finally{
       pending.delete(p.id);
       if(version===pageVersion)paint();
@@ -85,7 +92,6 @@ async function policyPage(page, version) {
         const result=feedback.get(p.id);
         if(result){
           const message=node("div",result.message,"publishFeedback");message.setAttribute("role","status");
-          if(result.review)message.append(action("核对这份制度",()=>showPage("conflicts","",p.id)));
           controls.append(message);
         }
         if (p.status==="已发布") controls.append(action("下架",()=>run(p,"withdraw")));
