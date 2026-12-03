@@ -160,9 +160,11 @@ onSave("policyForm",async form=>{
 async function policyDetail(uid,manage){
   try{
     const p=await api("policies/"+uid+"?manage="+manage);
-    const link=node("a","下载原件");link.href="/api/policies/"+uid+"/download?manage="+manage;
-    el("policyArticle").replaceChildren(node("h2",p.title),node("p",p.scope+" · "+p.category+" · 版本 "+p.version+" · "+p.effective+" 生效"),link,
-      node("pre",p.body||p.error||"正在处理，请稍后重新查看。"));
+    el("policyPreviewTitle").textContent=p.title;
+    el("policyPreviewMeta").textContent=p.scope+" · "+p.category+" · 版本 "+p.version+" · "+p.effective+" 生效";
+    el("policyDownload").href="/api/policies/"+uid+"/download?manage="+manage;
+    el("policyBody").textContent=p.body||p.error||"正在处理，请稍后重新查看。";
     el("policyDetail").showModal();
+    el("policyArticle").scrollTop=0;
   }catch(err){el("notice").textContent=err.message;}
 }

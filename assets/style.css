@@ -89,3 +89,28 @@ button:disabled{cursor:default;opacity:.62}
 .clauseCompare blockquote{white-space:pre-wrap;line-height:1.7;margin:0}.serviceDialog.clauseDialog{width:min(920px,94vw);overflow:auto}
 .reviewHistory{margin:20px 0}.reviewHistory summary{cursor:pointer;font-weight:600;padding:10px 0}.reviewOutcome{margin-bottom:0;color:#475d75}
 @media(max-width:720px){.clauseCompare{grid-template-columns:1fr}.clauseCard{padding:12px}}
+
+.dialogHead .dialogClose {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #48617a;
+  font: 24px/1 sans-serif;
+}
+.dialogHead .dialogClose:hover, .dialogHead .dialogClose:focus-visible { background: #edf2f7; }
+#policyDetail[open] { display: flex; flex-direction: column; max-height: 86dvh; overflow: hidden; padding: 0; }
+.previewHead { flex: none; padding: 18px 24px 14px; border-bottom: 1px solid #dae3ec; }
+.previewHead .dialogHead { align-items: flex-start; margin: 0 0 8px; }
+.previewHead h2 { overflow-wrap: anywhere; }
+.previewMeta { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px 16px; color: #50677d; }
+#policyDownload { white-space: nowrap; }
+#policyArticle { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 18px 24px; }
+#policyArticle pre { margin: 0; }

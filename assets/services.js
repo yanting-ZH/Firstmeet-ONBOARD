@@ -20,7 +20,8 @@ function labeled(title,input){
 }
 function dialogPanel(title){
   const dialog=node("dialog",undefined,"serviceDialog"),head=node("div",undefined,"dialogHead");
-  const close=action("关闭",()=>dialog.close());close.type="button";
+  const close=action("×",()=>dialog.close());close.type="button";close.className="dialogClose";
+  close.setAttribute("aria-label","关闭");close.title="关闭";
   head.append(node("h2",title),close);
   const body=node("div");dialog.append(head,body);
   document.body.append(dialog);dialog.onclose=()=>dialog.remove();dialog.showModal();

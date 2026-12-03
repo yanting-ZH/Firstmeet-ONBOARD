@@ -13,7 +13,13 @@
 <label>员工表格<input name="file" type="file" accept=".csv" required></label><label>本次导入的初始密码<input name="password" type="password" minlength="10" maxlength="512" required autocomplete="new-password"></label><p role="alert"></p><div id="preview"></div><button type="button" data-close>关闭</button> <button id="importBtn" class="primary">预览与校验</button></form></dialog>
 <dialog id="deptDialog"><form id="deptForm"><h2>新增部门</h2><label>部门名称<input name="name" required maxlength="80"></label><p role="alert"></p><button type="button" data-close>取消</button> <button class="primary">保存</button></form></dialog>
 <dialog id="policyDialog"><form id="policyForm"><h2 id="policyFormTitle">上传制度</h2><label id="fileLabel">制度原件<input name="file" type="file" accept=".docx,.pdf,.txt,.md"></label><label>制度名称<input name="title" required maxlength="160"></label><label>分类<select name="category"></select></label><label>适用范围<select name="scope"></select></label><label>版本<input name="version" required maxlength="64"></label><label>生效日期<input name="effective" type="date" required></label><label>截止日期（可选）<input name="expires" type="date"></label><p role="alert"></p><button type="button" data-close>取消</button> <button class="primary">保存</button></form></dialog>
-<dialog id="policyDetail"><article id="policyArticle"></article><button type="button" data-close>关闭</button></dialog>
+<dialog id="policyDetail" aria-labelledby="policyPreviewTitle">
+  <div class="previewHead">
+    <div class="dialogHead"><h2 id="policyPreviewTitle"></h2><button class="dialogClose" type="button" aria-label="关闭" title="关闭" data-close>×</button></div>
+    <div class="previewMeta"><span id="policyPreviewMeta"></span><a id="policyDownload">下载原件</a></div>
+  </div>
+  <article id="policyArticle" tabindex="0" aria-label="制度正文"><pre id="policyBody"></pre></article>
+</dialog>
 <dialog id="adjustDialog"><form id="adjustForm"><h2>调整年假</h2><label>员工<select name="employee" required></select></label><label>年度<input name="year" required pattern="[1-9][0-9]{3}"></label><label>变动天数（减少时填负数）<input name="days" type="number" step="0.01" required></label><label>调整原因<input name="reason" maxlength="500" required></label><p role="alert"></p><button type="button" data-close>取消</button> <button class="primary">保存调整</button></form></dialog>
 <dialog id="balanceDialog"><form id="balanceForm"><h2>导入余额</h2><a href="/api/leave/template" download>下载 CSV 模板</a><label>余额表<input type="file" name="file" accept=".csv" required></label><div id="balancePreview"></div><p role="alert"></p><button type="button" data-close>取消</button> <button class="primary">预览与校验</button></form></dialog>
 <dialog id="flowDialog"><h2 id="flowTitle"></h2><div id="flowList"></div><button type="button" data-close>关闭</button></dialog>
