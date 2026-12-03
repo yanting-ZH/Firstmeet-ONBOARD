@@ -20,8 +20,7 @@
 .profileIntro {
   align-self: center;
   max-width: 100%;
-  text-align: center;
-  text-wrap: balance;
+  text-align: start;
 }
 @media (min-width: 761px) and (min-height: 621px) {
   .conciergeProfile .robotPortrait {
@@ -82,4 +81,32 @@
   .deskTopics { grid-template-columns: repeat(auto-fit,minmax(110px,1fr)); }
   .conciergeGreeting p { display: none; }
   .conciergeHeading { padding-block: 4px; }
+}
+
+.profileHello { margin: 0 0 .35em; color: #c8ddf3; }
+.profileAssurances { display: flex; flex-wrap: wrap; gap: .3em .8em; border-top: 1px solid #ffffff26; padding-top: .55em; color: #d4e2f1; }
+.profileAssurances span { display: inline-flex; align-items: center; gap: .35em; }
+.profileAssurances svg { width: 1em; height: 1em; }
+.conciergeGrid .composer textarea { scrollbar-width: none; overflow-y: auto; }
+.conciergeGrid .composer textarea::-webkit-scrollbar { display: none; }
+
+@media (min-width: 761px) {
+  .concierge #workspace {
+    --desk-body: clamp(15px, 1.04vw, 32px);
+    --desk-caption: clamp(13px, .88vw, 28px);
+    font-size: var(--desk-body);
+  }
+  .conciergeBar :is(button,a), .conciergeIdentity, .deskLabel, .profileIntro p,
+  .conciergeHeading p, .conciergeTools :is(button,select), .topicList :is(a,button),
+  .conciergeGreeting p, .deskTopics button, .conciergeGrid .composer textarea { font-size: var(--desk-body); }
+  .profileHello, .profileAssurances, .robotPortrait span, .topicList small, .deskChip,
+  .deskHint, .deskTopics button small, .profileLabel, .deskWordmark, .botSignature small,
+  .conciergeGrid .composer small, .conciergeGrid .composer small:last-child { font-size: var(--desk-caption); }
+  .concierge .conciergeHeading h1 { font-size: clamp(17px, 1.2vw, 38px); }
+  .conciergeGreeting h2, .profileIntro h2 { font-size: clamp(22px, 1.7vw, 52px); }
+  .conciergeGreeting { width: min(100%, max(570px, 36vw)); }
+  .conciergeGrid .composer textarea { min-height: calc(1.65em + 24px); }
+}
+@media (max-height: 650px) {
+  .profileAssurances { display: none; }
 }
