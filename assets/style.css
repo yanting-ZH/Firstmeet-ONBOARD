@@ -77,3 +77,5 @@ button:disabled{cursor:default;opacity:.62}
 .govBar{display:block;height:4px;background:#6587b5;grid-column:1/-1;border-radius:8px}
 .govDiff{overflow-wrap:anywhere;white-space:pre-wrap}.govDiff del{background:#ffe2dc}.govDiff ins{background:#dcf3e6;text-decoration:none}
 [data-page="releases"] #listing>.debugCard,[data-page="conflicts"] #listing .debugCard{margin-block:12px}
+.policyTable .publishFeedback{white-space:normal;max-width:29em;margin:6px 0 0;color:#68491b;line-height:1.55;font-size:13px}
+.policyTable .publishFeedback button{display:block;margin:4px 0 0}

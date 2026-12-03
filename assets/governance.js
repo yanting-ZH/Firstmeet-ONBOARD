@@ -95,18 +95,29 @@ async function analyticsPage(version){
   selector.onchange=()=>load().catch(e=>el("notice").textContent=e.message);await load();
 }
 
-async function conflictPage(version){
+async function conflictPage(version,policyId){
   const docs=await govApi("conflicts");if(version!==pageVersion)return;
   const list=el("listing"),panel=node("section"),doc=dropdown(docs.map(d=>[d.title+" · "+d.version,d.id]));
   list.append(node("p","按适用范围、金额、期限和审批条件筛选，最多显示 60 个候选。此检查可能漏检或误报，结论需人工判断，不构成法律意见。"));
   if(!docs.length){list.append(node("p","暂无待发布或可重新发布的制度。"));return;}
+  if(policyId!=null){
+    if(!docs.some(d=>d.id===policyId)){list.append(node("p","这份制度的发布状态已变化，请返回制度知识库查看。"));return;}
+    doc.value=String(policyId);
+  }
   list.append(labeled("待检查制度",doc),panel);
   let seq=0;
   async function scan(){
     const generation=++seq,id=doc.value,items=await govApi("conflicts/"+id);
     if(generation!==seq||pageVersion!==version)return;
-    panel.replaceChildren(node("h3","候选 "+items.length+" 项 · 待确认 "+items.filter(i=>!i.review).length),
-      devButton("发布此制度",async()=>{await api("policies/"+id+"/publish",{});await showPage("conflicts","制度已发布");}));
+    const pending=items.filter(i=>!i.review).length,blocked=items.filter(i=>i.review?.verdict==="确实冲突").length;
+    const message=node("p",pending?"尚有 "+pending+" 项未确认，请逐项核对。":blocked?"有 "+blocked+" 项确实冲突，请先处理制度内容或适用范围。":"已完成检查，可以发布。");
+    message.setAttribute("role","status");
+    const publish=devButton("发布此制度",async()=>{
+      try{await api("policies/"+id+"/publish",{});await showPage("library","制度已发布");}
+      catch(err){message.textContent=err.message;}
+    });
+    publish.disabled=Boolean(pending||blocked);
+    panel.replaceChildren(node("h3","候选 "+items.length+" 项 · 待确认 "+pending),message,publish);
     for(const i of items){
       const card=devCard(i.kind),grid=node("div",undefined,"debugGrid");
       for(const [name,side] of [["待发布",i.new],["已发布",i.old]]){

@@ -36,6 +36,23 @@ async function policyPage(page, version) {
   if (manage) filters.append(dept);
   listing.append(filters,cards);
   const note=node("small");listing.append(note);
+  const pending=new Set(),feedback=new Map();
+  async function publish(p){
+    if(pending.has(p.id))return;
+    pending.add(p.id);feedback.delete(p.id);paint();
+    try{
+      await api("policies/"+p.id+"/publish",{});
+      if(version!==pageVersion)return;
+      feedback.set(p.id,{message:"已发布"});
+      el("notice").textContent=p.title+" 已发布";
+      await refresh();
+    }catch(err){
+      feedback.set(p.id,{message:err.message,review:err.policyAction==="review-conflicts"});
+    }finally{
+      pending.delete(p.id);
+      if(version===pageVersion)paint();
+    }
+  }
   const run = async (p,op)=>{
     try {
       await api("policies/"+p.id+"/"+op,{});
@@ -61,7 +78,16 @@ async function policyPage(page, version) {
         if(p.error)state.append(node("small",p.error,"invalid"));
         const controls=row.insertCell();
         controls.append(action("编辑",()=>policyForm(p)));
-        if (["待发布","已下架"].includes(p.status)) controls.append(action("发布",()=>run(p,"publish")));
+        if (["待发布","已下架"].includes(p.status)){
+          const button=action(pending.has(p.id)?"发布中…":"发布",()=>publish(p));
+          button.disabled=pending.has(p.id);controls.append(button);
+        }
+        const result=feedback.get(p.id);
+        if(result){
+          const message=node("div",result.message,"publishFeedback");message.setAttribute("role","status");
+          if(result.review)message.append(action("核对这份制度",()=>showPage("conflicts","",p.id)));
+          controls.append(message);
+        }
         if (p.status==="已发布") controls.append(action("下架",()=>run(p,"withdraw")));
         if (p.status==="失败") controls.append(action("重试",()=>run(p,"retry")));
       }

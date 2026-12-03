@@ -61,6 +61,6 @@ def candidates(db,pid):
 def guard(db,pid):
     items=candidates(db,pid)
     pending=sum(not i["review"] for i in items)
-    if pending:raise HTTPException(409,f"尚有 {pending} 项未确认，请在制度冲突检查中逐项核对")
+    if pending:raise HTTPException(409,f"尚有 {pending} 项未确认，请在制度冲突检查中逐项核对",headers={"X-Policy-Action":"review-conflicts"})
     if any(i["review"]["verdict"]=="确实冲突" for i in items):
-        raise HTTPException(409,"存在已确认的冲突，请先处理制度内容或适用范围")
+        raise HTTPException(409,"存在已确认的冲突，请先处理制度内容或适用范围",headers={"X-Policy-Action":"review-conflicts"})

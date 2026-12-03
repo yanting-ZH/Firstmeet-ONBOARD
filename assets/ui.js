@@ -4,7 +4,11 @@ async function api(path, data) {
   const options = data === undefined ? {} : {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(data)};
   const res = await fetch("/api/" + path, options);
   const body = await res.json();
-  if (!res.ok) throw Error(typeof body.detail === "string" ? body.detail : "请检查输入内容");
+  if (!res.ok) {
+    const error=Error(typeof body.detail === "string" ? body.detail : "请检查输入内容");
+    error.policyAction=res.headers.get("X-Policy-Action");
+    throw error;
+  }
   return body;
 }
 function tab(admin) {

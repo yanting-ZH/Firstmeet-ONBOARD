@@ -29,7 +29,7 @@ function personLabel(person) {
   return box;
 }
 let pageVersion = 0;
-async function showPage(page, notice="") {
+async function showPage(page, notice="", policyId=null) {
   clearTimeout(policyTimer);
   clearTimeout(chatTimer);
   el("chatNav").hidden=page!=="chat";
@@ -44,7 +44,7 @@ async function showPage(page, notice="") {
   try {
     if(page==="releases") await releasePage(version);
     if(page==="analytics") await analyticsPage(version);
-    if(page==="conflicts") await conflictPage(version);
+    if(page==="conflicts") await conflictPage(version,policyId);
     if(page==="developer") await developerPage(version);
     if(Object.hasOwn(workflowPages,page)) await workflowPage(page,version);
     if(page==="home") workspaceHome(listing);
