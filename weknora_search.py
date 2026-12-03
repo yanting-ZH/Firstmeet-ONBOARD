@@ -22,10 +22,21 @@ def post(path, data):
         conn.request("POST",f"/api/v1/knowledge-bases/{kb}/{path}",json.dumps(data).encode(),
                      {"X-API-Key":os.environ["WEKNORA_API_KEY"],"Content-Type":"application/json"})
         res=conn.getresponse()
-        if res.status//100!=2:raise ValueError
+        if res.status in (401,403):
+            raise HTTPException(502,"WeKnora 拒绝访问，请检查 API Key 及该知识库的读写权限")
+        if res.status==404:
+            raise HTTPException(502,"WeKnora 找不到目标资源，请核对知识库 ID 和接口路径")
+        if res.status//100!=2:
+            raise HTTPException(502,f"WeKnora 请求失败（HTTP {res.status}），请检查知识库服务日志")
         return json.loads(res.read())["data"]
-    except (OSError,ValueError,KeyError):
-        raise HTTPException(502,"WeKnora 连接失败，请检查本机服务、知识库和密钥权限")
+    except ConnectionRefusedError:
+        raise HTTPException(503,"本机 WeKnora 未启动，请启动 Docker Desktop 和 WeKnora 容器后重新提问")
+    except TimeoutError:
+        raise HTTPException(504,"WeKnora 响应超时，请检查容器状态与向量模型连接后重试")
+    except OSError:
+        raise HTTPException(502,"无法访问本机 WeKnora，请检查 8767 端口和容器状态")
+    except (ValueError,KeyError):
+        raise HTTPException(502,"WeKnora 返回的数据格式异常，请检查服务版本")
     finally:conn.close()
 
 
