@@ -170,7 +170,8 @@ def router(connect,current):
     def inquiry(tid:int,request:Request):
         with access(request,True) as (db,_):
             row=db.execute("""SELECT t.question,coalesce(f.answer,t.result) AS answer,t.error,f.reason,f.note,f.stamp,f.state,
-                EXISTS(SELECT 1 FROM review_questions WHERE turn=t.id) AS reviewed
+                EXISTS(SELECT 1 FROM review_questions WHERE turn=t.id) AS reviewed,
+                (SELECT id FROM tickets WHERE turn=t.id) AS ticket
                 FROM turns t LEFT JOIN feedback f ON f.turn=t.id WHERE t.id=?""",(tid,)).fetchone()
             if not row:raise HTTPException(404,"问询不存在")
             return {**dict(row),"answer":json.loads(row["answer"]) if row["answer"] else None,

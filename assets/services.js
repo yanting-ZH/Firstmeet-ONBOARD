@@ -101,6 +101,7 @@ async function openInquiry(id,follow,refresh){
   const {body}=dialogPanel(follow?"反馈跟进":"问询详情");
   body.append(node("h3",d.question),drawAnswer({result:d.answer,error:d.error||"等待中"},false));
   if(d.stamp)body.append(node("p",(d.reason||"有帮助")+" · "+leaveTime(d.stamp)),node("p",d.note||""));
+  if(d.ticket)body.append(svcAction("查看关联工单 #"+d.ticket,()=>openTicket(d.ticket,true,refresh)));
   if(!follow)return;
   const history=node("div");for(const u of d.updates)history.append(node("p",u.state+" · "+u.by_name+" · "+leaveTime(u.stamp)+"　"+u.note));
   const state=dropdown(followStates,d.state),note=textField("",true);
@@ -149,11 +150,23 @@ async function servicePage(page,version){
     actions.replaceChildren();panel.replaceChildren();
     for(const b of strip.children)b.setAttribute("aria-pressed",String(b.textContent===selected));
     if(selected==="工单"){
-      const list=await api("service/tickets?manage="+manage);if(!active())return;
+      const endpoint="service/tickets?manage="+manage;
+      let list=await api(endpoint);if(!active())return;
       const filter=dropdown(["全部状态",...ticketStates]),table=node("div");
       const paint=()=>table.replaceChildren(serviceTable(["事项摘要","员工","状态","经办人","提交时间"],list.filter(t=>filter.value==="全部状态"||t.state===filter.value).map(t=>[
         svcAction("#"+t.id+"　"+t.summary.split("\n")[0],()=>openTicket(t.id,manage,render)),t.employee,badge(t.state),t.assignee||"待指派",leaveTime(t.stamp)]),"暂无符合条件的工单"));
       filter.onchange=paint;panel.append(labeled("筛选工单",filter),table);paint();
+      if(manage){
+        async function poll(){
+          if(!active())return;
+          try{
+            const next=await api(endpoint);
+            if(active() && JSON.stringify(list)!==JSON.stringify(next)){list=next;paint();}
+          }catch(err){if(active())el("notice").textContent=err.message;}
+          if(active())setTimeout(poll,3000);
+        }
+        setTimeout(poll,3000);
+      }
     }else if(selected==="入职任务模板"){
       const ts=await api("service/templates");if(!active())return;
       actions.append(svcAction("分派入职任务",()=>assignTasks(ts)),action("新增模板",()=>editTemplate(null,render)));
