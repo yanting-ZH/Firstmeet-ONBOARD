@@ -36,12 +36,13 @@ async function showPage(page, notice="") {
   const version = ++pageVersion;
   el("directory").hidden = false;
   el("welcome").hidden = page !== "home";
-  el("pageTitle").textContent = {...workflowPages,mywork:"我的工单与入职",inquiries:"员工问询",services:"服务管理",chat:"员工服务助手",search:"查找测试",model:"模型配置",home:"工作概览",org:"组织架构",staff:"员工管理",library:"制度知识库",ledger:"年假管理",mine:"我的年假",center:"制度中心"}[page];
+  el("pageTitle").textContent = {...workflowPages,developer:"开发者后台",mywork:"我的工单与入职",inquiries:"员工问询",services:"服务管理",chat:"员工服务助手",search:"查找测试",model:"模型配置",home:"工作概览",org:"组织架构",staff:"员工管理",library:"制度知识库",ledger:"年假管理",mine:"我的年假",center:"制度中心"}[page];
   workspaceShell(page);
   el("menu").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed",String(b.dataset.page===page)));
   const listing=el("listing"), actions=el("actions");
   listing.replaceChildren(); actions.replaceChildren(); el("notice").textContent=notice;
   try {
+    if(page==="developer") await developerPage(version);
     if(Object.hasOwn(workflowPages,page)) await workflowPage(page,version);
     if(page==="home") workspaceHome(listing);
     if (["mywork","inquiries","services"].includes(page)) await servicePage(page,version);

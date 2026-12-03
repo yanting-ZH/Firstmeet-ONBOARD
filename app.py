@@ -23,6 +23,7 @@ import model_api
 import assistant_api
 import service_api
 import workflow_api
+import developer_api
 import asyncio
 
 ROOT = Path(__file__).resolve().parent
@@ -57,6 +58,7 @@ async def lifespan(application):
             assistant_api.migrate(db)
             service_api.migrate(db)
             workflow_api.migrate(db)
+            developer_api.migrate(db)
         pending = [r[0] for r in db.execute("SELECT id FROM policies WHERE status='排队中'")]
 
     async def recover():
@@ -201,6 +203,7 @@ def logout(request: Request):
     return response
 
 
+app.include_router(developer_api.router(connect,current))
 app.include_router(service_api.router(connect,current))
 app.include_router(assistant_api.router(connect,current))
 app.include_router(model_api.router(connect,current))

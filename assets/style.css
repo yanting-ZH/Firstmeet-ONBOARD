@@ -63,3 +63,10 @@ button:disabled{cursor:default;opacity:.62}
 @media(max-width:700px){#workspace aside{flex-basis:clamp(106px,27vw,155px);padding:15px 6px 10px}.sideBrand{padding:0 2px}.sideBrand span,.crumb small{display:none}.spaceIdentity{margin:12px 0 0;padding:7px}.spaceIdentity small{font-size:10px}#workspace #menu>button{font-size:12px;padding:8px 4px}.pageHeading{margin-top:18px}.deskTools{flex-wrap:wrap}.workMetrics{grid-template-columns:1fr}.workMetrics>div{display:flex;align-items:center;justify-content:space-between}.workMetrics small{margin:0}.content .crumb{gap:6px}.workspaceBanner h2{font-size:18px}}
 .snapshotText,.policyDiff pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;font-family:inherit;padding:12px;border-radius:6px}
 .snapshotText,.policyDiff{max-height:52vh;overflow:auto}.snapshotText{background:#f5f7fa}.diffRemoved{background:#fbeeea;color:#793f36}.diffAdded{background:#e6f5ee;color:#285641}
+.devMetrics{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.devPanel{display:grid;gap:14px;min-width:0}.devPanel .debugGrid{align-items:start}.devPanel .debugCard{min-width:0}
+.devPanel textarea{width:100%;padding:10px;font:inherit;border:1px solid #ccd7e3;border-radius:6px}
+.devPanel .devExcerpt{white-space:pre-wrap;overflow-wrap:anywhere;min-width:12em;max-width:42em;margin:0}
+.devPanel .debugCard p,.devPanel details{overflow-wrap:anywhere}.devPanel details{margin-block:8px}
+.devControls,.devActions{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.devControls label{margin:0}
+.devControls select{width:auto;max-width:100%}.devActions{flex-wrap:nowrap}

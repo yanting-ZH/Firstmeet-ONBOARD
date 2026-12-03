@@ -54,7 +54,7 @@ def sync(db, uid=None):
     return {"count":count}
 
 
-def boost(db,question,docs,passages,scores):
+def boost(db,question,docs,passages,scores,limit=8):
     if not configured() or not docs:return
     allowed={d["id"] for d in docs}
     mapping={r["remote"]:r["policy"] for r in db.execute("SELECT remote,policy FROM wk_documents WHERE kb=?",
@@ -62,7 +62,7 @@ def boost(db,question,docs,passages,scores):
     ids=list(mapping)
     for offset in range(0,len(ids),20):
         batch=ids[offset:offset+20]
-        hits=post("hybrid-search",{"query_text":question,"knowledge_ids":batch,"match_count":8})
+        hits=post("hybrid-search",{"query_text":question,"knowledge_ids":batch,"match_count":limit})
         for rank,hit in enumerate(hits or []):
             remote=hit.get("knowledge_id")
             if remote not in batch:continue

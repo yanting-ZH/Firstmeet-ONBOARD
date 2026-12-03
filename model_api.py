@@ -103,7 +103,7 @@ def completion(row, messages, *, structured=False):
         if not isinstance(answer,str) or not answer.strip():
             raise ValueError
         usage = (result.get("usage") or {}).get("total_tokens")
-        return {"answer":answer,"milliseconds":round((time.monotonic()-started)*1000),
+        return {"answer":answer,"model":result.get("model") or row["model"],"milliseconds":round((time.monotonic()-started)*1000),
                 "tokens":usage if type(usage) is int and usage>=0 else None}
     except (OSError,ProtocolError):
         raise HTTPException(400,"无法连接模型服务，请检查地址、网络、证书和服务状态")
