@@ -17,6 +17,19 @@
 .robotStage img{width:82%;animation:floatBot 4s ease-in-out infinite}.robotPortrait span{display:inline-flex;align-items:center;gap:7px;margin-top:5px;background:#162943;border:1px solid #46617f;color:#e4f1ff;border-radius:30px;padding:6px 10px;font-size:11px}
 .robotPortrait span::before{content:"";width:6px;height:6px;background:#82d6ba;border-radius:50%;box-shadow:0 0 6px #82d6ba}
 @keyframes floatBot{50%{transform:translateY(-5px)}}@media(prefers-reduced-motion:reduce){.robotStage img{animation:none}}
+.profileIntro {
+  align-self: center;
+  max-width: 100%;
+  text-align: center;
+  text-wrap: balance;
+}
+@media (min-width: 761px) and (min-height: 621px) {
+  .conciergeProfile .robotPortrait {
+    margin-block-start: auto;
+    padding-top: 8px;
+    margin-block-end: clamp(12px, 2dvh, 24px);
+  }
+}
 .profileIntro h2,.profileIntro p,.conciergeGreeting p{white-space:pre-line}.profileIntro h2{color:white;margin:0;font-size:clamp(22px,2.35vw,36px);line-height:1.45}.profileIntro p{font-size:13px;line-height:1.9;color:#cbd6e7;margin:12px 0 16px}
 .topicList{display:grid;gap:8px;margin-top:auto;padding-top:10px}.topicList small{font-size:11px;color:#c1ccdd}.topicList :is(a,button){display:flex;align-items:center;gap:8px;width:100%;font:inherit;font-size:13px;color:white;text-decoration:none;padding:12px;border-radius:9px;border:1px solid #ffffff29;background:#ffffff08}.topicList :is(a,button)::after{content:"↗";margin-left:auto}.topicList :is(a,button):hover{background:#ffffff17}
 .conciergeGrid .conversation{display:flex;flex-direction:column;width:100%;max-width:none;margin:0;background:white}
