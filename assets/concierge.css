@@ -34,3 +34,39 @@
  .conciergeGrid .conversation{flex:1;border-radius:13px}.conciergeHeading{padding:8px;gap:6px;flex-wrap:wrap}.conciergeHeading>.deskIcon{width:27px;height:27px;padding:5px}.concierge .conciergeHeading h1{font-size:15px}.conciergeHeading p{font-size:10px}.conciergeTools{gap:4px}.conciergeTools :is(select,button){max-width:85px;padding:5px;font-size:11px}
  .conciergeGrid .chatFeed{padding:10px}.deskTopics{margin:12px 0;gap:7px}.deskTopics button{padding:9px}.deskTopics button small{font-size:11px}.conciergeGrid .composer{padding:6px 9px}.conciergeGrid .composer textarea{height:45px}.conciergeGrid .composer small:last-child{display:none}
 }
+
+/* Wide, shallow windows need less vertical space than the full-height portrait layout. */
+@media (max-height: 920px) {
+  .conciergeGrid { padding-block: 8px; }
+  .conciergeProfile { padding-block: 14px; }
+  .robotPortrait { margin-block: 8px; }
+  .robotStage { width: min(100%, 20dvh, 190px); }
+  .profileIntro h2 { font-size: clamp(20px, 3.4dvh, 29px); }
+  .profileIntro p { margin-block: 6px; }
+  .topicList small, .deskHint { margin-block: 0; }
+  .topicList :is(a,button) { padding-block: 8px; }
+  .conciergeHeading { padding-block: 9px; }
+  .conciergeGrid .chatFeed { padding-block: 8px; }
+  .conciergeGreeting { padding-block: 2px; }
+  .conciergeGreeting h2 { font-size: 24px; margin-block: 7px; }
+  .conciergeGreeting p { margin-block: 6px; }
+  .deskTopics { margin-block: 10px; gap: 8px; }
+  .deskTopics button { grid-template-columns: 20px 1fr; align-items: center; column-gap: 8px; row-gap: 2px; padding: 8px 18px 8px 10px; }
+  .deskTopics button small { grid-column: 2; }
+  .deskTopics button svg:last-child { top: 8px; right: 6px; width: 10px; }
+  .conciergeGrid .composer { padding-block: 7px; }
+  .conciergeGrid .composer textarea { height: 44px; }
+}
+@media (max-height: 620px) {
+  .concierge #workspace .conciergeBar { min-height: 42px; padding-block: 3px; }
+  .deskMark { width: 31px; height: 31px; }
+  .profileIntro p { display: none; }
+  .conciergeGreeting p { white-space: normal; }
+  .conciergeGrid .composer small:last-child { display: none; }
+}
+@media (max-height: 480px) and (min-width: 761px) {
+  .profileLabel, .profileIntro, .deskChip, .deskHint, .deskTopics button small { display: none; }
+  .deskTopics { grid-template-columns: repeat(auto-fit,minmax(110px,1fr)); }
+  .conciergeGreeting p { display: none; }
+  .conciergeHeading { padding-block: 4px; }
+}
