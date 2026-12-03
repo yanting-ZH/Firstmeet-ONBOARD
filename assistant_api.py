@@ -31,7 +31,8 @@ def worker(connect,uid,owner):
             actor=db.execute("SELECT * FROM users WHERE id=? AND enabled=1",(owner,)).fetchone()
             if not actor:raise HTTPException(403,"账号已停用")
             q=db.execute("SELECT question FROM turns WHERE id=?",(uid,)).fetchone()[0]
-            result=service.answer(db,actor,q,trace)
+            from governance import live_context
+            result=service.answer(db,actor,q,trace,live_context(db,actor,q))
             with db:
                 db.execute("INSERT OR REPLACE INTO turn_traces VALUES(?,?)",(uid,json.dumps(trace.steps,ensure_ascii=False)))
                 db.execute("UPDATE turns SET state='完成',result=? WHERE id=?",(json.dumps(result,ensure_ascii=False),uid))

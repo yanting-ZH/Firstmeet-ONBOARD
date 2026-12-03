@@ -70,3 +70,10 @@ button:disabled{cursor:default;opacity:.62}
 .devPanel .debugCard p,.devPanel details{overflow-wrap:anywhere}.devPanel details{margin-block:8px}
 .devControls,.devActions{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.devControls label{margin:0}
 .devControls select{width:auto;max-width:100%}.devActions{flex-wrap:nowrap}
+.govMetrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:12px 0 22px}
+.govMetrics button{display:grid;text-align:left;align-content:start;padding:18px 20px;background:#203958;color:white;border:0;border-radius:12px}
+.govMetrics strong{font-size:26px}.govMetrics small{color:#c6d6e6;margin:5px 0 0}
+.govChartRow{width:100%;display:grid;grid-template-columns:1fr auto;gap:5px;text-align:left;padding:8px;border:0}
+.govBar{display:block;height:4px;background:#6587b5;grid-column:1/-1;border-radius:8px}
+.govDiff{overflow-wrap:anywhere;white-space:pre-wrap}.govDiff del{background:#ffe2dc}.govDiff ins{background:#dcf3e6;text-decoration:none}
+[data-page="releases"] #listing>.debugCard,[data-page="conflicts"] #listing .debugCard{margin-block:12px}

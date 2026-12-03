@@ -100,10 +100,12 @@ def policy_answer(db,actor,q,trace=None,experiment=None):
     trace.begin(3)
     candidates=[]
     proposed=draft.get("claims",[])
+    originals={d["id"]:d["body"] for d in visible(db,actor)} if getattr(experiment,"published",False) else None
     for item in proposed[:6]:
         i,quote=item.get("i"),item.get("quote")
         if type(i) is int and 0<=i<len(refs) and isinstance(quote,str) and quote.strip() and quote in refs[i]["text"]:
-            candidates.append({**refs[i],"quote":quote})
+            if originals is None or quote in originals.get(refs[i]["policy"],""):
+                candidates.append({**refs[i],"quote":quote})
     out["model"]=settings["model"]
     out["checks"].append(["原文逐字核对","通过" if candidates and len(candidates)==len(proposed) else "部分通过" if candidates else "未通过",
                           f"{len(candidates)} 条结论与可见制度原文逐字一致。"])

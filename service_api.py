@@ -101,8 +101,8 @@ def router(connect,current):
             raise HTTPException(404,"找不到可访问的工单")
         return t
 
-    def event(db,tid,user,text):
-        db.execute("INSERT INTO ticket_events(ticket,by_name,body) VALUES(?,?,?)",(tid,user["name"],text))
+    def event(db,tid,user,text,kind='操作'):
+        db.execute("INSERT INTO ticket_events(ticket,by_name,body,actor_id,event_kind) VALUES(?,?,?,?,?)",(tid,user["name"],text,user["id"],kind))
 
     @api.post("/turn/{tid}/feedback")
     def feedback(tid:int,data:Feedback,request:Request):
@@ -182,7 +182,7 @@ def router(connect,current):
                 if t["state"]!=data.state:
                     db.execute("UPDATE tickets SET state=? WHERE id=?",(data.state,tid))
                     event(db,tid,u,t["state"]+" → "+data.state)
-            if data.reply.strip():event(db,tid,u,data.reply.strip())
+            if data.reply.strip():event(db,tid,u,data.reply.strip(),"回复")
         return {"ok":True}
 
     @api.get("/inquiries")

@@ -98,10 +98,19 @@ def edit(db,doc,data):
                view["length"],json.dumps(chunks,ensure_ascii=False),json.dumps(edits,ensure_ascii=False)))
 
 
-def search(db,department,question,config):
+def search(db,department,question,config,release=None):
     rule,args=service.visibility({"department":department},False)
     docs=db.execute(f"SELECT id,title,version,body,filename FROM policies WHERE {rule}",args).fetchall()
-    parts=[p for doc in docs for p in index_view(db,doc)["chunks"]]
+    parts=[]
+    for doc in docs:
+        if release is None:
+            parts.extend(index_view(db,doc)["chunks"])
+        else:
+            row=db.execute("SELECT chunks FROM release_indexes WHERE draft=? AND policy=? AND source=?",
+                           (release,doc["id"],source_key(doc))).fetchone()
+            chunks=json.loads(row[0]) if row else split_lines(doc,source_lines(db,doc),900)
+            parts.extend(chunks)
+
     query=service.tokens(question)
     vectors=[service.tokens(p["title"]+p["position"]+p["text"]) for p in parts]
     counts=Counter(t for v in vectors for t in v)

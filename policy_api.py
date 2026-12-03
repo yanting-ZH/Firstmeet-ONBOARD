@@ -175,6 +175,9 @@ def router(connect,current):
             rules={"publish":(("待发布","已下架"),"已发布"),"withdraw":(("已发布",),"已下架"),"retry":(("失败",),"排队中")}
             if operation not in rules or row["status"] not in rules[operation][0]:
                 raise HTTPException(409,"当前状态无法执行此操作，请刷新")
+            if operation=="publish":
+                from policy_conflicts import guard
+                guard(db,uid)
             status=rules[operation][1]
             db.execute("UPDATE policies SET status=?,error='' WHERE id=?",(status,uid))
         if operation=="retry":

@@ -87,7 +87,7 @@ async function developerPage(version){
         for(const key of Object.keys(fields))fields[key].value=v.content[key];};
       select.onchange=fill;fill();
       const reason=textField();reason.required=true;reason.maxLength=1000;
-      panel.append(labeled("载入版本",select),meta,node("small","意图与权限判断使用本机规则。在线版本 v1，草稿仅用于离线运行。"),editors,labeled("修改原因",reason),
+      panel.append(labeled("载入版本",select),meta,node("small","意图与权限判断使用本机规则。在线版本 v"+overview.live_prompt+"，草稿可在 Prompt 发布页运行回归。"),editors,labeled("修改原因",reason),
         devButton("另存为新草稿版本",async()=>{
           if(!reason.reportValidity())return;
           const content=Object.fromEntries(Object.entries(fields).map(([k,f])=>[k,f.value]));
@@ -156,7 +156,7 @@ function devRunDetails(panel,d,refresh){
   const finished=d.items.filter(i=>i.outputs.length),metrics=node("div",undefined,"workMetrics");
   drawMetrics(metrics,[["运行状态",d.state],["已完成题目",finished.length+" / "+d.items.length],...d.versions.map((v,j)=>[
     "v"+v+" 自动通过率",finished.length?Math.round(100*finished.filter(i=>i.outputs[j]?.passed).length/finished.length)+"%":"—"])]);
-  panel.append(metrics,node("small","运行时检索草稿 v"+d.config.revision+" · Top-K "+d.config.top_k+" · 每路候选 "+d.config.candidates));
+  panel.append(metrics,node("small","运行时检索草稿 v"+(d.config.revision??"（发布快照）")+" · Top-K "+d.config.top_k+" · 每路候选 "+d.config.candidates));
   for(const i of d.items){
     const card=devCard(i.spec.name);card.append(node("p",i.spec.department+" · "+i.spec.question));
     if(!i.outputs.length){card.append(node("p",d.state==="运行中"?"等待运行":"未完成"));panel.append(card);continue;}

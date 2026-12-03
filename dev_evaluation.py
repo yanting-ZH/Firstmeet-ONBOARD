@@ -9,14 +9,14 @@ import assistant_service as service
 from dev_index import fingerprint, search
 
 
-def evaluate(db,case,prompt,settings,references):
+def evaluate(db,case,prompt,settings,references,published=False):
     models=[]
     def generate(settings,instruction,data):
         def observed(model):
             models.append(model)
         return service.model_json(settings,instruction,data,prompt["protocol"],observed)
     actor={"id":-1,"department":case["department"],"name":"评测员工","account":"offline-eval","role":"员工"}
-    context=SimpleNamespace(references=references,settings=settings,prompts=prompt,generate=generate)
+    context=SimpleNamespace(references=references,settings=settings,prompts=prompt,generate=generate,published=published)
     answer=service.answer(db,actor,case["question"],experiment=context)
     titles=sorted({c["title"] for c in answer["claims"]})
     text="\n".join(filter(None,[answer["note"],*(c["quote"] for c in answer["claims"])]))
@@ -36,6 +36,7 @@ def run_cases(connect,rid):
     with closing(connect()) as db:
         try:
             run=db.execute("SELECT * FROM dev_runs WHERE id=?",(rid,)).fetchone()
+            regression=db.execute("SELECT draft FROM release_runs WHERE run=?",(rid,)).fetchone()
             config=json.loads(run["config"])
             versions=json.loads(run["versions"])
             prompts=[json.loads(db.execute("SELECT content FROM dev_prompts WHERE id=?",(v,)).fetchone()[0]) for v in versions]
@@ -45,11 +46,15 @@ def run_cases(connect,rid):
                 case=json.loads(row["spec"]);results=[];refs=None
                 def references():
                     nonlocal refs
-                    if refs is None:refs=search(db,case["department"],case["question"],config)
+                    if refs is None:
+                        if config.get("legacy"):
+                            refs=service.retrieve(db,{"department":case["department"]},case["question"])
+                        else:
+                            refs=search(db,case["department"],case["question"],config,regression[0] if regression else None)
                     return refs
                 for prompt in prompts:
                     try:
-                        result=evaluate(db,case,prompt,settings,references)
+                        result=evaluate(db,case,prompt,settings,references,bool(regression))
                     except Exception as exc:
                         result=dict(error=str(exc.detail) if isinstance(exc,HTTPException) else "本题执行失败",
                                     passed=False,score=0,models=[])

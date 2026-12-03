@@ -113,15 +113,20 @@ def router(connect,current):
     @api.get("/overview")
     def overview(request:Request):
         with access(request) as (db,_):
-            return dict(config=cfg(db),live_prompt=1,live_top_k=9,count=db.execute("SELECT count(*) FROM dev_cases").fetchone()[0],
+            from governance import live,active_prompt
+            online=live(db)
+            return dict(config=cfg(db),live_prompt=active_prompt(online),live_top_k=json.loads(online["config"])["top_k"],count=db.execute("SELECT count(*) FROM dev_cases").fetchone()[0],
                 departments=[r[0] for r in db.execute("SELECT name FROM departments ORDER BY name")],
                 policies=rows(db,"SELECT id,title,version FROM policies WHERE body!='' ORDER BY id DESC"))
 
     @api.post("/config")
     def save(data:Config,request:Request):
-        with access(request,True) as (db,_):
+        with access(request,True) as (db,u):
             if not db.execute("UPDATE dev_config SET top_k=?,candidates=?,revision=revision+1 WHERE id=1 AND revision=?",
                              (data.top_k,data.candidates,data.revision)).rowcount:raise HTTPException(409,"草稿已变化，请刷新")
+            from governance import live,freeze_draft
+            current=live(db)
+            freeze_draft(db,u,current["a"],current["b"],current["slot"])
             return cfg(db)
 
     @api.post("/search")
@@ -211,12 +216,16 @@ def router(connect,current):
         with access(request,True) as (db,u):
             if set(data.content)!=set(DEFAULTS) or not data.reason.strip() or any(not v.strip() or len(v)>12000 for v in data.content.values()):
                 raise HTTPException(400,"请完整填写每项指令和修改原因")
-            return {"id":db.execute("INSERT INTO dev_prompts(content,actor,reason) VALUES(?,?,?)",
-                                    (dump(data.content),u["name"],data.reason)).lastrowid}
+            vid=db.execute("INSERT INTO dev_prompts(content,actor,reason) VALUES(?,?,?)",(dump(data.content),u["name"],data.reason)).lastrowid
+            from governance import live,active_prompt,freeze_draft
+            freeze_draft(db,u,active_prompt(live(db)),vid,1)
+            return {"id":vid}
 
     @api.post("/runs")
     def queue(data:Run,request:Request,tasks:BackgroundTasks):
         with access(request,True) as (db,u):
+            from governance import idle
+            idle(db)
             if len(set(data.versions))!=len(data.versions):raise HTTPException(400,"请选择两个不同版本")
             for v in data.versions:
                 if not db.execute("SELECT 1 FROM dev_prompts WHERE id=?",(v,)).fetchone():raise HTTPException(404,"版本不存在")
