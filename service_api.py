@@ -256,4 +256,6 @@ def router(connect,current):
         with access(request,write=True) as (db,u):
             if not db.execute("UPDATE employee_tasks SET done=1 WHERE owner=? AND id=?",(u["id"],i)).rowcount:raise HTTPException(404)
         return {"ok":True}
+    from workflow_api import register
+    register(api,access)
     return api

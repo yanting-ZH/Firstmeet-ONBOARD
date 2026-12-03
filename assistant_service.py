@@ -64,13 +64,36 @@ def model_json(settings,instruction,data):
     return json.loads(result["answer"])
 
 
-def policy_answer(db,actor,q):
+class ExecutionTrace:
+    labels = ("理解意图","查找制度原文","生成回答","规则核验","语义核验","最终状态")
+
+    def __init__(self):
+        self.steps = [dict(label=label,status="未执行",ms=None,note="此路径未执行该步骤") for label in self.labels]
+        self.active = None
+
+    def begin(self,index):
+        self.active = index
+        self.started = time.monotonic()
+
+    def end(self,status,note,**details):
+        if self.active is not None:
+            self.steps[self.active].update(status=status,note=note,ms=round((time.monotonic()-self.started)*1000),**details)
+            self.active = None
+
+
+def policy_answer(db,actor,q,trace=None):
+    trace=trace or ExecutionTrace()
+    trace.begin(1)
     refs=retrieve(db,actor,q)
+    trace.end("通过" if refs else "未通过",f"检索到 {len(refs)} 个可见原文片段",refs=refs)
     out={"status":"依据不足","claims":[],"checks":[],"note":"没找到能回答该问题的制度依据。"}
     if not refs:return out
+    trace.begin(2)
     settings=db.execute("SELECT * FROM model_settings WHERE id=1").fetchone()
     evidence=[dict(i=i,title=r["title"],location=r["position"],text=r["text"]) for i,r in enumerate(refs)]
     draft=model_json(settings,"从提供的段落选取能直接回答问题的原文句子（逐字摘录含条件），用原句本身作为结论。最多4条，冲突的两份制度须各选一条。格式 {claims:[{i:从0开始的段落号,quote:完整原句}]}。无依据时返回空数组。",{"question":q,"sources":evidence})
+    trace.end("通过","已生成候选结论")
+    trace.begin(3)
     candidates=[]
     proposed=draft.get("claims",[])
     for item in proposed[:6]:
@@ -80,9 +103,11 @@ def policy_answer(db,actor,q):
     out["model"]=settings["model"]
     out["checks"].append(["原文逐字核对","通过" if candidates and len(candidates)==len(proposed) else "部分通过" if candidates else "未通过",
                           f"{len(candidates)} 条结论与可见制度原文逐字一致。"])
+    trace.end(out["checks"][-1][1],out["checks"][-1][2])
     if not candidates:
         out["checks"].append(["语义核验","未通过","没有可送审的原文结论。"])
         return out
+    trace.begin(4)
     audit=model_json(settings,"你是独立核验员。逐项检查 quote 是否直接回答问题并由本项 text 单独支持，遗漏关键条件、对象或例外则拒绝。部分能回答的保留。同一适用范围同一事项确有互斥规定才算冲突，必须给出一对索引。仅输出 {approved:[通过的候选序号，从0开始],complete:布尔值,missing:缺少的条件简述,conflict:[互斥项序号]或[]}。禁止用外部知识。",{"question":q,"candidates":candidates})
     passed=[i for i in range(len(candidates)) if i in [v for v in audit.get("approved",[]) if type(v) is int]]
     conflict=[i for i in audit.get("conflict",[]) if type(i) is int and i in passed]
@@ -95,10 +120,13 @@ def policy_answer(db,actor,q):
     elif audit.get("missing"):out["note"]+=" 缺少："+str(audit["missing"])
     out["checks"].append(["独立语义核验","通过" if out["status"]=="依据充分" else "部分通过" if passed else "未通过",
                           f"逐条检查条件、对象和例外，保留 {len(passed)} 条。"])
+    trace.end(out["checks"][-1][1],out["checks"][-1][2])
     return out
 
 
-def answer(db,actor,q):
+def answer(db,actor,q,trace=None):
+    trace=trace or ExecutionTrace()
+    trace.begin(0)
     start=time.monotonic()
     result={"status":"","note":"","claims":[],"checks":[],"model":"本机数据"}
     leave=bool(re.search("年[休]?假|年休",q))
@@ -117,26 +145,34 @@ def answer(db,actor,q):
         other=any(v and v in q for r in db.execute("SELECT name,account FROM users WHERE id!=?",(actor["id"],)) for v in r)
     foreign=any(r[0] in q and r[0]!=actor["department"] for r in db.execute("SELECT name FROM departments") if r[0])
     if private and (other or re.search(r"^[\u4e00-\u9fff]{2,4}(?:的年假余额|还有几天年假)",q) and "我" not in q):
+        trace.end("通过","访问范围核对")
         result.update(kind="越权拒绝",note="只能查询本人信息。")
     elif foreign and re.search("专属|内部|制度|部门规定",q):
+        trace.end("通过","访问范围核对")
         result.update(kind="越权拒绝",note="仅可查询全员及本人部门的有效制度。")
     elif balance:
+        trace.end("通过","本人年假查询")
         y=re.search(r"\b(20\d{2})\b|(?<!\d)(20\d{2})(?!\d)",q)
         year=int(y.group(0)) if y else date.today().year-("去年" in q)+("明年" in q and "结转" not in q)
         rows=[dict(r) for r in db.execute("SELECT units,reason,stamp FROM leave_entries WHERE employee=? AND year=? ORDER BY stamp DESC,id DESC",(actor["id"],year))]
         if policy:
-            result.update(policy_answer(db,actor,q))
+            result.update(policy_answer(db,actor,q,trace))
         result["checks"].append(["本人台账","通过",f"按登录账号读取 {year} 年度的 {len(rows)} 条流水。"])
         result.update(kind="年假查询",leave={"year":year,"units":sum(r["units"] for r in rows) if rows else None,"history":rows})
     elif private and ("我" in q or "本人" in q):
+        trace.end("通过","本人资料查询")
         result.update(kind="本人资料",note=f"你的部门是{actor['department']}，角色是{actor['role']}，员工编号为 {actor['account']}。")
     elif len(q.strip("？?。！! "))<4 or q in ("怎么办","帮帮我","怎么弄","怎么申请","这个怎么办"):
+        trace.end("通过","需要澄清问题")
         result.update(kind="需要追问",note="你想了解哪项制度，或查询哪一年度的本人年假？")
     else:
-        result.update(policy_answer(db,actor,q))
+        trace.end("通过","制度咨询")
+        result.update(policy_answer(db,actor,q,trace))
         result["kind"]={"依据不足":"依据不足拒答","存在冲突":"冲突提示"}.get(result["status"],"有依据回答")
+    trace.begin(5)
     if not result["status"]:
         result["status"]=result["kind"]
     result["milliseconds"]=round((time.monotonic()-start)*1000)
+    trace.end("未通过" if result["status"] in ("依据不足","存在冲突") else "通过",result["status"])
     return result
 

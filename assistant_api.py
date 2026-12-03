@@ -25,17 +25,25 @@ class Ask(BaseModel):
 
 
 def worker(connect,uid,owner):
+    trace=service.ExecutionTrace()
     with closing(connect()) as db:
         try:
             actor=db.execute("SELECT * FROM users WHERE id=? AND enabled=1",(owner,)).fetchone()
             if not actor:raise HTTPException(403,"账号已停用")
             q=db.execute("SELECT question FROM turns WHERE id=?",(uid,)).fetchone()[0]
-            result=service.answer(db,actor,q)
-            with db:db.execute("UPDATE turns SET state='完成',result=? WHERE id=?",(json.dumps(result,ensure_ascii=False),uid))
+            result=service.answer(db,actor,q,trace)
+            with db:
+                db.execute("INSERT OR REPLACE INTO turn_traces VALUES(?,?)",(uid,json.dumps(trace.steps,ensure_ascii=False)))
+                db.execute("UPDATE turns SET state='完成',result=? WHERE id=?",(json.dumps(result,ensure_ascii=False),uid))
         except Exception as exc:
             logging.warning("Question %d failed (%s)",uid,type(exc).__name__)
             reason=exc.detail if isinstance(exc,HTTPException) else "回答生成或核验失败，请稍后重试"
-            with db:db.execute("UPDATE turns SET state='失败',error=? WHERE id=?",(reason,uid))
+            trace.end("未通过",reason)
+            trace.begin(5)
+            trace.end("未通过",reason)
+            with db:
+                db.execute("INSERT OR REPLACE INTO turn_traces VALUES(?,?)",(uid,json.dumps(trace.steps,ensure_ascii=False)))
+                db.execute("UPDATE turns SET state='失败',error=? WHERE id=?",(reason,uid))
 
 
 def router(connect,current):
