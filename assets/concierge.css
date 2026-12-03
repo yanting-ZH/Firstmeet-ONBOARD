@@ -1,34 +1,36 @@
 .conciergeLink{display:block;margin:10px 0;padding:10px 12px;border:1px solid #41546d;border-radius:6px;color:#e1edf9;font-size:14px;text-decoration:none}
-.concierge #workspace>aside,.concierge .content>.crumb,.concierge .pageHeading,.concierge #actions{display:none}
-.concierge #directory{padding:0}.concierge #listing{overflow:visible}.concierge #notice:not(:empty){padding:10px 4vw;background:#fff3de}.concierge #notice:empty{display:none}
-.conciergeBar{display:flex;align-items:center;gap:20px;min-height:66px;padding:10px clamp(16px,4vw,70px);background:white;border-bottom:1px solid #dce4ed}
-.conciergeBar b{font-size:23px;color:#173555}.deskLabel{margin-right:auto;border-left:1px solid #ccd7e4;padding-left:18px}
-.conciergeBar :is(a,button){font:inherit;font-size:14px;color:#315273;background:none;border:0;padding:5px;text-decoration:none}.conciergeBar :is(a,button):hover{text-decoration:underline}
-.conciergeIdentity{display:flex;gap:8px;align-items:center;font-size:14px}.conciergeIdentity i{padding:6px 9px;font-style:normal;background:#e7eef7;border-radius:50%}
-.conciergeGrid{display:grid;grid-template-columns:minmax(220px,290px) minmax(0,1fr);gap:20px;max-width:1450px;margin:auto;padding:clamp(16px,3vw,40px);align-items:start}
-.conciergeProfile,.conciergeGrid .conversation{border:1px solid #dbe3ed;border-radius:14px;background:#fff;overflow:hidden}
-.robotPortrait{text-align:center;background:radial-gradient(ellipse at 50% 45%,#365a80,#162e4c 75%);padding:30px 16px;color:white}
-.robotPortrait .robotIcon{width:min(75%,180px);animation:floatBot 4s ease-in-out infinite}.robotPortrait h2{margin:8px 0;color:white}.robotPortrait span{font-size:13px;color:#b6dedf}
-@keyframes floatBot{50%{transform:translateY(-5px)}}@media(prefers-reduced-motion:reduce){.robotPortrait .robotIcon{animation:none}}
-.topicList{display:grid;padding:16px 20px 20px;gap:4px}.topicList h3{font-size:14px;color:#506679;margin:0 0 8px}.topicList :is(a,button){position:relative;text-align:left;font:inherit;font-size:14px;color:#294461;background:transparent;border:none;border-radius:6px;text-decoration:none;padding:10px}.topicList :is(a,button):hover{background:#edf3f9}.topicList :is(a,button)::after{content:"›";float:right;color:#637d95}
-.conciergeGrid .conversation{display:flex;flex-direction:column;margin:0;width:100%;max-width:none;height:calc(100dvh - 150px);min-height:420px}
-.conciergeHeading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 24px;border-bottom:1px solid #dfe6ee}
-.concierge .conciergeHeading h1{margin:0;font-size:22px}.conciergeHeading p{margin:4px 0 0;color:#687c90;font-size:13px}
-.conciergeTools{display:flex;gap:6px}.conciergeTools select{width:auto;max-width:145px}.conciergeTools :is(button,select){font:inherit;font-size:13px;padding:7px;border:1px solid #cedae5;border-radius:6px;background:white;color:#264261}
-.conciergeGrid .chatFeed{min-height:0;flex:1;overflow:auto;padding:18px clamp(12px,2vw,26px);overflow-wrap:anywhere}
-.conciergeGreeting{text-align:center;margin:6vh auto 0;max-width:410px}.conciergeGreeting img{width:70px}.conciergeGreeting h2{font-size:22px;margin:8px}.conciergeGreeting p{color:#596e84}
-.botSignature{display:flex;align-items:center;gap:6px;margin-bottom:10px;flex-wrap:wrap}.botSignature img{width:27px}.botSignature small{margin:0;color:#62778b}
-.conciergeGrid .composer{position:static;margin:0;padding:12px 18px;background:#f8fafc;border-top:1px solid #dfe6ee}.conciergeGrid .composer textarea{height:60px;resize:none}.conciergeGrid .composer small{font-size:12px;color:#54697c}
+.concierge #workspace>aside,.concierge #workspace .crumb,.concierge .pageHeading,.concierge #actions,.concierge #notice:empty{display:none}
+.concierge #directory{padding:0}.concierge #notice:not(:empty){padding:8px 4vw;background:#fff3de;margin:0}
+.concierge #listing{height:100dvh;display:flex;flex-direction:column;overflow:visible;background:linear-gradient(125deg,#e6ebf8,#f4f6fc 58%,#eff3fa)}
+.deskIcon{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.concierge #workspace .conciergeBar{margin:0;border-radius:0;display:flex;align-items:center;gap:15px;min-height:clamp(58px,7vh,84px);padding:10px 4vw;background:#fafbfd;border-bottom:1px solid #dce3ec;color:#1a304e;flex:none}
+.deskMark{display:grid;place-items:center;background:#1d3659;color:white;border-radius:12px;width:40px;height:40px}.deskMark svg{width:24px;height:24px}
+.conciergeBar b{font-size:24px;letter-spacing:.08em}.deskWordmark,.profileLabel{font-size:10px;letter-spacing:.2em}.deskLabel{margin-right:auto;padding-left:24px;border-left:1px solid #cfdae5;font-size:13px}
+.conciergeBar :is(a,button){font:inherit;font-size:13px;color:#3a526e;background:none;border:0;padding:5px;text-decoration:none}.conciergeBar :is(a,button):hover{text-decoration:underline}
+.conciergeIdentity{display:flex;align-items:center;gap:7px;font-size:13px}.conciergeIdentity i{background:#e0eaf7;padding:6px 9px;border-radius:50%;font-style:normal}
+.conciergeGrid{width:100%;max-width:1660px;margin:auto;min-height:0;flex:1;display:grid;grid-template-columns:minmax(240px,29%) minmax(0,1fr);gap:clamp(14px,1.8vw,26px);padding:clamp(14px,2.2vw,36px) clamp(16px,2.7vw,48px)}
+.conciergeProfile,.conciergeGrid .conversation{border:1px solid #dce2eb;border-radius:22px;min-width:0;min-height:0;overflow:hidden}
+.conciergeProfile{display:flex;flex-direction:column;padding:clamp(16px,2vw,32px);overflow:auto;color:#f4f8ff;background:radial-gradient(ellipse at 100% 30%,#365380 0%,transparent 68%),linear-gradient(155deg,#203758,#15213b 92%)}
+.profileLabel{display:flex;align-items:center;gap:7px;color:#c4d8ee}.profileLabel svg{width:15px}
+.robotPortrait{text-align:center;margin:clamp(10px,3vh,35px) 0}.robotStage{position:relative;isolation:isolate;margin:auto;width:min(100%,27vh,280px);aspect-ratio:1;display:grid;place-items:center}
+.robotStage::before,.robotStage::after{content:"";position:absolute;inset:0;border-radius:50%;border:1px solid #91b5e426;z-index:-1}.robotStage::after{inset:8%;border-style:dashed}
+.robotStage img{width:82%;animation:floatBot 4s ease-in-out infinite}.robotPortrait span{display:inline-flex;align-items:center;gap:7px;margin-top:5px;background:#162943;border:1px solid #46617f;color:#e4f1ff;border-radius:30px;padding:6px 10px;font-size:11px}
+.robotPortrait span::before{content:"";width:6px;height:6px;background:#82d6ba;border-radius:50%;box-shadow:0 0 6px #82d6ba}
+@keyframes floatBot{50%{transform:translateY(-5px)}}@media(prefers-reduced-motion:reduce){.robotStage img{animation:none}}
+.profileIntro h2,.profileIntro p,.conciergeGreeting p{white-space:pre-line}.profileIntro h2{color:white;margin:0;font-size:clamp(22px,2.35vw,36px);line-height:1.45}.profileIntro p{font-size:13px;line-height:1.9;color:#cbd6e7;margin:12px 0 16px}
+.topicList{display:grid;gap:8px;margin-top:auto;padding-top:10px}.topicList small{font-size:11px;color:#c1ccdd}.topicList :is(a,button){display:flex;align-items:center;gap:8px;width:100%;font:inherit;font-size:13px;color:white;text-decoration:none;padding:12px;border-radius:9px;border:1px solid #ffffff29;background:#ffffff08}.topicList :is(a,button)::after{content:"↗";margin-left:auto}.topicList :is(a,button):hover{background:#ffffff17}
+.conciergeGrid .conversation{display:flex;flex-direction:column;width:100%;max-width:none;margin:0;background:white}
+.conciergeHeading{display:flex;align-items:center;gap:12px;padding:clamp(12px,1.8vw,26px);border-bottom:1px solid #e6eaf0}.conciergeHeading>.deskIcon{width:40px;height:40px;padding:10px;background:#eff3fa;border-radius:12px;color:#3e597a}.concierge .conciergeHeading h1{font-size:17px;margin:0}.conciergeHeading p{color:#65758a;font-size:12px;margin:5px 0 0}
+.conciergeTools{margin-left:auto;display:flex;gap:8px}.conciergeTools :is(select,button){width:auto;max-width:130px;border:1px solid #dce3eb;border-radius:7px;background:white;padding:7px 10px;font-size:12px;color:#405670}.conciergeTools select{background:#f5f7fb}
+.conciergeGrid .chatFeed{min-height:0;flex:1;overflow:auto;padding:18px clamp(16px,3vw,44px);overflow-wrap:anywhere}.chatFeed:has(.conciergeGreeting){display:flex}
+.conciergeGreeting{width:min(100%,570px);margin:auto;text-align:left;padding-block:10px}.deskChip{display:inline-block;padding:6px 10px;background:#eff4fa;border-radius:6px;font-size:11px;color:#4c627a}.conciergeGreeting h2{margin:15px 0 8px;font-size:clamp(23px,2.2vw,32px)}.conciergeGreeting p{color:#5d7085;line-height:1.8;font-size:14px}
+.deskTopics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0}.deskTopics button{position:relative;display:grid;justify-items:start;text-align:left;gap:6px;background:#fafbfd;border:1px solid #e0e6ee;border-radius:13px;padding:clamp(12px,1.4vw,20px);color:#314962}.deskTopics button:hover{background:#eff4fc;border-color:#a7bdd8}.deskTopics button small{margin:0;color:#61758a;font-size:12px}.deskTopics button svg:last-child{position:absolute;right:14px;top:15px;width:13px;height:13px;color:#8092a4}
+.deskHint,.conciergeGrid .composer small{display:flex;align-items:center;gap:6px;color:#65768b;font-size:11px}.deskHint svg,.composer small svg{width:14px;height:14px}
+.botSignature{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px}.botSignature img{width:27px}.botSignature small{margin:0;color:#65768b}
+.conciergeGrid .composer{position:static;margin:0;width:100%;display:grid;grid-template-columns:1fr auto;padding:12px clamp(12px,2vw,28px);gap:0;background:white;border-top:1px solid #e7ebf1}.conciergeGrid .composer textarea{grid-column:1/-1;grid-row:1;margin:0;width:100%;resize:none;height:60px;border:1px solid #dce2eb;border-bottom:0;border-radius:12px 12px 0 0;background:#f8faff;font-size:14px}.conciergeGrid .composer small:first-of-type{grid-row:2;grid-column:1/-1;margin:0;padding:10px 48px 10px 12px;background:#f8faff;border:1px solid #dce2eb;border-top:0;border-radius:0 0 12px 12px}.conciergeGrid .composer button{z-index:1;grid-row:2;grid-column:2;align-self:center;margin:0 8px 6px 0;width:32px;height:32px;padding:0}.conciergeGrid .composer small:last-child{justify-content:center;font-size:10px;margin:8px 0 0}
 @media(max-width:760px){
- .conciergeBar{gap:6px;flex-wrap:wrap;padding:8px 10px}.conciergeBar b{font-size:18px}.deskLabel{font-size:12px;padding-left:6px}.conciergeIdentity i{display:none}
- .conciergeGrid{display:flex;flex-direction:column;gap:8px;padding:8px;height:calc(100dvh - 66px);min-height:310px}
- .conciergeProfile{width:100%;flex:none}.robotPortrait,.topicList h3{display:none}.topicList{display:flex;overflow-x:auto;padding:5px}.topicList :is(a,button){white-space:nowrap;font-size:12px;padding:6px}.topicList :is(a,button)::after{content:none}
- .conciergeGrid .conversation{flex:1;min-height:0}.conciergeHeading{padding:10px;flex-wrap:wrap}.concierge .conciergeHeading h1{font-size:18px}.conciergeTools select{max-width:100px}.conciergeGrid .composer{padding:8px}.conciergeGreeting{margin:2vh auto}.conciergeGrid .chatFeed{padding:10px}
-}
-.concierge #workspace .crumb{display:none}
-.concierge #workspace .conciergeBar{margin:0}
-@media(max-width:760px){
- .concierge #workspace #listing{height:100dvh;display:flex;flex-direction:column}
- .conciergeBar{flex:none;min-height:48px}
- .conciergeGrid{width:100%;min-height:0;height:auto;flex:1;margin:0 auto}
+ .concierge #workspace .conciergeBar{min-height:48px;gap:7px;padding:6px 10px;flex-wrap:wrap}.deskMark{width:28px;height:28px;border-radius:8px}.deskMark svg{width:18px}.conciergeBar b{font-size:18px}.deskWordmark,.deskLabel,.conciergeIdentity i{display:none}.conciergeBar b{margin-right:auto}
+ .conciergeGrid{display:flex;flex-direction:column;gap:7px;padding:7px}.conciergeProfile{flex:none;border-radius:12px;padding:6px 10px;overflow:visible}.profileLabel,.profileIntro,.robotPortrait,.topicList small{display:none}.topicList{display:flex;padding:0;gap:8px}.topicList :is(a,button){font-size:12px;padding:6px}
+ .conciergeGrid .conversation{flex:1;border-radius:13px}.conciergeHeading{padding:8px;gap:6px;flex-wrap:wrap}.conciergeHeading>.deskIcon{width:27px;height:27px;padding:5px}.concierge .conciergeHeading h1{font-size:15px}.conciergeHeading p{font-size:10px}.conciergeTools{gap:4px}.conciergeTools :is(select,button){max-width:85px;padding:5px;font-size:11px}
+ .conciergeGrid .chatFeed{padding:10px}.deskTopics{margin:12px 0;gap:7px}.deskTopics button{padding:9px}.deskTopics button small{font-size:11px}.conciergeGrid .composer{padding:6px 9px}.conciergeGrid .composer textarea{height:45px}.conciergeGrid .composer small:last-child{display:none}
 }

@@ -61,8 +61,7 @@ async function chatPage(version){
   pane.append(feed,form);
   const concierge=isConcierge ? buildConcierge(listing,pane,ask) : null;
   if(concierge){
-    form.querySelectorAll("small").forEach(item=>item.remove());
-    form.append(node("small","回答会附上制度依据。需要人工协助时，可在回答下方转工单。"));
+    form.querySelector("small").prepend(deskIcon("shield"));
   }else listing.append(pane);
   let busy=false;
   function waiting(on){concierge?.setThinking(on);busy=on;send.disabled=on;send.textContent=on?"⟳":"↑";send.classList.toggle("waiting",on);send.setAttribute("aria-busy",String(on));send.setAttribute("aria-label",on?"正在等待回答":"发送");}
@@ -100,9 +99,7 @@ async function chatPage(version){
   await recent();if(version!==pageVersion)return;
   if(currentChat){await read();return;}
   if(concierge){
-    const greeting=node("section",undefined,"conciergeGreeting");
-    greeting.append(robotIcon(),node("h2",directoryUser.name+"，你好 👋"),node("p","今天有什么可以帮你？可以直接问我，也可以从下面的话题开始。"));
-    feed.append(greeting);
+    feed.append(conciergeWelcome(ask));
     return;
   }
   feed.append(node("h2","工作中的疑问，从这里开始。"));

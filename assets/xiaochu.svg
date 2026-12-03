@@ -1,15 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 180" fill="none">
- <defs>
-  <linearGradient id="shell" x2=".75" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#effaff"/><stop offset=".55" stop-color="#c4e5ff"/><stop offset="1" stop-color="#83abda"/></linearGradient>
-  <linearGradient id="face" x2="1" y2="1"><stop stop-color="#203d63"/><stop offset="1" stop-color="#0a213a"/></linearGradient>
- </defs>
- <path d="M63 165c2-22 15-32 37-32s35 10 37 32c-21 12-53 12-74 0Z" fill="url(#shell)"/>
- <path d="M100 39V22" stroke="#93c2e6" stroke-width="6"/><circle cx="100" cy="17" r="7" fill="#72ece4"/>
- <rect x="30" y="39" width="140" height="103" rx="46" fill="url(#shell)"/>
- <rect x="43" y="57" width="114" height="65" rx="30" fill="url(#face)"/>
- <g id="thinking"/><g stroke="#85fff1" stroke-linecap="round"><g class="eyes" stroke-width="9"><path d="M72 79v8m56-8v8"/></g><path class="smile" d="M90 99q10 9 20 0" stroke-width="4"/></g>
- <path d="M24 87c0-69 152-69 152 0" stroke="#779bc4" stroke-width="8"/>
- <g fill="#4f79a8"><rect x="17" y="77" width="17" height="34" rx="8"/><rect x="166" y="77" width="17" height="34" rx="8"/></g>
- <path d="M174 107q-2 23-32 23" stroke="#729bbf" stroke-width="5"/><rect x="130" y="125" width="17" height="9" rx="4" fill="#3f668c"/>
- <style>.eyes,.smile{transform-box:fill-box;transform-origin:center}.eyes{animation:blink 5s infinite}#thinking:target~g .eyes{transform:scaleY(.45);animation:pulse .9s ease-in-out infinite alternate}#thinking:target~g .smile{transform:scale(.6,.3)}@keyframes blink{0%,92%,97%,100%{transform:scaleY(1)}95%{transform:scaleY(.15)}}@keyframes pulse{to{opacity:.5}}@media(prefers-reduced-motion:reduce){.eyes,#thinking:target~g .eyes{animation:none}}</style>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 250" fill="none">
+<defs>
+ <linearGradient id="shell" x2=".8" y2="1"><stop stop-color="#fff"/><stop offset=".55" stop-color="#edf4ff"/><stop offset="1" stop-color="#b5cbef"/></linearGradient>
+ <linearGradient id="visor" x2="1" y2="1"><stop stop-color="#263f68"/><stop offset="1" stop-color="#10203b"/></linearGradient>
+</defs>
+<ellipse cx="120" cy="241" rx="66" ry="6" fill="#101d38" opacity=".42"/>
+<path d="M54 212q4-55 66-58 63 3 66 58-60 44-132 0Z" fill="url(#shell)"/>
+<path d="m98 167 22 25 22-25" fill="#7496c8"/><path d="m120 191-9 27 9 9 9-9Z" fill="#294977"/>
+<circle cx="160" cy="201" r="8" fill="#678ebc"/><path d="m156 201 3 3 5-6" stroke="white" stroke-width="2"/>
+<path d="M30 117V98a90 86 0 1 1 180 0v19" stroke="#82a3d9" stroke-width="15"/>
+<rect x="29" y="30" width="182" height="143" rx="62" fill="url(#shell)"/>
+<rect x="50" y="57" width="140" height="91" rx="39" fill="url(#visor)"/>
+<g fill="#42628d"><ellipse cx="73" cy="116" rx="9" ry="4"/><ellipse cx="167" cy="116" rx="9" ry="4"/></g>
+<g id="thinking"/><g stroke="#a6f0ff" stroke-linecap="round"><path class="eyes" d="M85 93v12m70-12v12" stroke-width="14"/><path class="smile" d="M107 123q13 11 26 0" stroke-width="5"/></g>
+<g fill="#577bb0"><rect x="16" y="83" width="24" height="50" rx="12"/><rect x="200" y="83" width="24" height="50" rx="12"/></g>
+<path d="M212 120v19q0 17-17 17h-27" stroke="#92afdb" stroke-width="7" stroke-linecap="round"/><rect x="149" y="149" width="23" height="13" rx="6.5" fill="#293f68"/>
+<style>.eyes,.smile{transform-box:fill-box;transform-origin:center}.eyes{animation:blink 5s infinite}#thinking:target~g .eyes{transform:scaleY(.45);animation:pulse .9s ease-in-out infinite alternate}#thinking:target~g .smile{transform:scale(.6,.3)}@keyframes blink{0%,92%,97%,100%{transform:scaleY(1)}95%{transform:scaleY(.15)}}@keyframes pulse{to{opacity:.5}}@media(prefers-reduced-motion:reduce){.eyes,#thinking:target~g .eyes{animation:none}}</style>
 </svg>
