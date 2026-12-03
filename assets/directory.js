@@ -16,6 +16,7 @@ function initDirectory(user) {
   el("searchNav").hidden=user.role!=="系统管理员";
   el("modelNav").hidden=user.role!=="系统管理员";
   el("manageNav").hidden = !["HR 管理员","系统管理员"].includes(user.role);
+  el("manageGroup").hidden=el("inquiryNav").hidden=el("serviceNav").hidden=el("manageNav").hidden;
   el("leaveNav").hidden=el("manageNav").hidden;
   el("policyNav").hidden=el("manageNav").hidden;
   showPage("home");
@@ -34,11 +35,12 @@ async function showPage(page, notice="") {
   const version = ++pageVersion;
   el("directory").hidden = page === "home";
   el("welcome").hidden = page !== "home";
-  el("pageTitle").textContent = {chat:"员工服务助手",search:"查找测试",model:"模型配置",home:"工作概览",org:"组织架构",staff:"员工管理",library:"制度知识库",ledger:"年假管理",mine:"我的年假",center:"制度中心"}[page];
+  el("pageTitle").textContent = {mywork:"工单与入职",inquiries:"员工问询",services:"服务管理",chat:"员工服务助手",search:"查找测试",model:"模型配置",home:"工作概览",org:"组织架构",staff:"员工管理",library:"制度知识库",ledger:"年假管理",mine:"我的年假",center:"制度中心"}[page];
   el("menu").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed",String(b.dataset.page===page)));
   const listing=el("listing"), actions=el("actions");
   listing.replaceChildren(); actions.replaceChildren(); el("notice").textContent=notice;
   try {
+    if (["mywork","inquiries","services"].includes(page)) await servicePage(page,version);
     if (page==="chat") await chatPage(version);
     if (page==="search") await searchPage(version);
     if (page==="model") await modelPage(version);

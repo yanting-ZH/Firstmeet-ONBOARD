@@ -7,10 +7,11 @@ function fold(label) {
   return details;
 }
 
-function drawAnswer(turn) {
+function drawAnswer(turn, interactive=true) {
   const box=node("article",undefined,"reply");
   if (!turn.result) {
     box.append(node("p",turn.error||"正在查询并核对依据，请稍候…"));
+    if(interactive && turn.error)answerActions(box,turn);
     return box;
   }
   const r=turn.result,refs=r.claims||[];
@@ -34,7 +35,7 @@ function drawAnswer(turn) {
       const line=node("p",r.quote),source=fold((i+1)+". "+r.title+" · "+r.version+" · "+r.position);
       const number=action(String(i+1),()=>{evidence.open=source.open=true;source.scrollIntoView({block:"nearest"});});
       number.className="citeNumber";line.append(number);box.append(line);
-      const link=node("a","下载原始文档");link.href="/api/policies/"+r.policy+"/download";
+      const link=node("a","下载原始文档");link.href="/api/policies/"+r.policy+"/download"+(interactive?"":"?manage=true");
       source.append(node("blockquote",r.text),link);evidence.append(source);
     });
     box.append(evidence);
@@ -45,6 +46,7 @@ function drawAnswer(turn) {
     r.checks.forEach(c=>checks.append(node("p",c.join(" · "))));box.append(checks);
   }
   if(r.model)box.append(node("small",r.model+" · "+r.milliseconds+" 毫秒"));
+  if(interactive)answerActions(box,turn);
   return box;
 }
 

@@ -63,7 +63,7 @@ def router(connect,current):
             user=actor(db,request);owned(db,tid,user)
             docs={d["id"]:d for d in service.visible(db,user)}
             rows=[]
-            for row in db.execute("SELECT * FROM turns WHERE thread=? ORDER BY id",(tid,)):
+            for row in db.execute("SELECT t.*,f.helpful,k.id AS ticket FROM turns t LEFT JOIN feedback f ON f.turn=t.id LEFT JOIN tickets k ON k.turn=t.id WHERE thread=? ORDER BY t.id",(tid,)):
                 r=dict(row);result=json.loads(r["result"]) if r["result"] else None
                 if result and any(c["policy"] not in docs or c["version"]!=docs[c["policy"]]["version"] or
                     c["quote"] not in docs[c["policy"]]["body"] for c in result["claims"]):
@@ -80,7 +80,7 @@ def router(connect,current):
             if tid is None:
                 tid=db.execute("INSERT INTO consultations(owner,title) VALUES(?,?)",(user["id"],q[:48])).lastrowid
             else:owned(db,tid,user)
-            uid=db.execute("INSERT INTO turns(thread,question) VALUES(?,?)",(tid,q)).lastrowid
+            uid=db.execute("INSERT INTO turns(thread,question,asked_at) VALUES(?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now'))",(tid,q)).lastrowid
         tasks.add_task(worker,connect,uid,user["id"])
         return {"thread":tid}
 
