@@ -110,7 +110,11 @@ async function searchPage(version){
     try{const r=await api("assistant/sync",{});el("notice").textContent="已同步 "+r.count+" 份新制度";}
     catch(err){el("notice").textContent=err.message;}
   }));
-  el("listing").append(form,results);
+  const grid=node("div",undefined,"debugGrid"),resultCard=node("section",undefined,"debugCard");
+  form.prepend(node("h3","检索条件"));resultCard.append(node("h3","原文命中"),results);
+  results.append(node("p","选择员工并输入问题后，可查看该员工有权检索的原文。"));
+  grid.append(form,resultCard);
+  el("listing").append(workspaceBanner("DEVELOPER WORKBENCH","制度原文检索测试","按员工身份核对检索范围与引用来源"),grid);
   form.onsubmit=async e=>{
     e.preventDefault();submit.disabled=true;
     try{

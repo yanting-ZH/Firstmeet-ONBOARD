@@ -30,3 +30,34 @@ button:disabled{cursor:default;opacity:.62}
 .serviceDialog{width:min(600px,94vw);max-height:88dvh;color:#183247}.dialogHead{justify-content:space-between;margin-bottom:18px}.dialogHead h2{margin:0;font-size:21px}.serviceDialog form{width:100%}.serviceDialog textarea{font:inherit;resize:vertical;width:100%;border:1px solid #b5c5d1;border-radius:6px;padding:10px}.serviceDialog fieldset{border:1px solid #cbd7e1;margin:16px 0}.serviceDialog input[type=checkbox]{margin-left:8px}.ticketSummary,.timeline p{white-space:pre-wrap;overflow-wrap:anywhere}.timeline{border-left:2px solid #cedce6;padding-left:20px;margin-left:6px}.timeline li{margin-bottom:14px}.timeline small,.timeline p{margin:2px 0}.replyActions{border-top:1px solid #e0e7ec;margin-top:14px;padding-top:10px;flex-wrap:wrap}.replyActions button{font-size:13px;padding:4px 9px}.replyActions button:last-child{margin-left:auto;color:#20577b}.question{max-width:84%;width:fit-content;margin-left:auto;background:#e2edf4}.conversation h2{font-size:clamp(21px,3vw,32px)}.quickCards button{background:white;border-color:#cfdbe4;padding:14px 18px}.composer textarea:focus{outline:2px solid #5389a8}
 @media(max-width:700px){#workspace #menu{margin-top:10px}#menu>button{padding:7px 6px}.serviceDialog{padding:16px}.replyActions{gap:4px}}
 .navGroup{display:block;color:#a7bccb;font-size:12px;font-weight:600;padding:12px 12px 3px;letter-spacing:.06em}
+
+/* Workspace shell shared by the employee desk and administrative workspaces. */
+#workspace{background:#fafbfd;font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-size:14px}
+#workspace aside{flex-basis:clamp(200px,14.4vw,262px);background:#12223c;padding:22px 15px 16px}
+.sideBrand{display:flex;align-items:center;gap:9px;padding:0 8px;font-weight:700;color:#fff}
+.sideBrand i{display:grid;place-items:center;background:#294873;border-radius:10px;width:33px;height:33px;font-style:normal;font-size:17px;color:#e7f7ff}
+.sideBrand b{font-size:23px;letter-spacing:.02em}.sideBrand span,.pageHeading small,.workspaceBanner small,.portalCard small{font:650 10px/1.4 "Segoe UI",sans-serif;letter-spacing:.13em}
+.sideBrand span{color:#b0c4df}.spaceIdentity{border:1px solid #30455f;border-radius:7px;background:#1a304e;padding:12px 14px;margin:25px 0 8px}
+.spaceIdentity strong{font-size:14px}.spaceIdentity small{margin:2px 0 0;color:#b9c7d9;font-size:12px}
+#workspace #menu{margin-top:10px;gap:4px}#menu>button{padding:9px 12px;font-size:14px}
+#menu>button[data-page=home]{border-color:#344760;margin-bottom:12px}
+#menu>button[aria-pressed=true]{background:#2a4669;box-shadow:none;color:white}#menu>button:not([data-page=home])::before{content:"◇";margin-right:9px;color:#b5c9df}
+#menu>[data-page=chat]::before{content:"◌"}#menu>[data-page=mywork]::before,#menu>[data-page=services]::before{content:"▤"}
+#workspace footer{padding:12px 5px 0}#workspace footer small{margin:4px 0 8px}
+#workspace .crumb{display:flex;align-items:center;gap:14px;min-height:55px;padding:10px clamp(16px,2.4vw,44px);font-size:12px;font-weight:400;color:#778294;border-bottom:1px solid #e4e8ed}
+.crumb strong{color:#33435a}.crumb small{margin:0 0 0 auto;font-size:11px;color:#64758a}
+.pageHeading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:clamp(22px,3vw,44px) clamp(16px,3vw,52px) 14px}
+.pageHeading small{color:#61738a;margin:0}.content .pageHeading h1{font-size:clamp(23px,2vw,32px);line-height:1.35;margin:5px 0 0;color:#16273c}
+#refreshPage{font-size:13px;padding:5px 14px;border-color:#d8e0e8}.content #welcome{font-size:20px;margin:18px clamp(16px,3vw,52px)}
+#directory{padding:4px clamp(16px,3vw,52px) 32px}
+.workspaceBanner{padding:clamp(18px,2vw,30px);background:linear-gradient(110deg,#142641,#28476d);border-radius:12px;color:white;margin-bottom:16px}
+.workspaceBanner small{margin:0;color:#bfd2e8}.workspaceBanner h2{font-size:clamp(20px,1.7vw,27px);margin:9px 0 4px;color:white}.workspaceBanner p{color:#d4dfed;margin:0;font-size:13px}
+.workMetrics,.portalCards,.debugGrid{display:grid;gap:14px;margin:16px 0 20px}.workMetrics,.portalCards{grid-template-columns:repeat(3,minmax(0,1fr))}
+.workMetrics>div,.portalCard,.debugCard{border:1px solid #dee4eb;background:white;border-radius:10px;padding:18px 20px}
+.workMetrics small{margin:0 0 7px;font-size:13px;color:#677587}.workMetrics strong{font-size:23px;font-variant-numeric:tabular-nums}
+.portalCard{text-align:left;min-height:160px}.portalCard small{color:#476988;margin:0}.portalCard h2{font-size:22px;margin:12px 0 5px}.portalCard p{color:#687789;margin:0 0 18px}.portalCard span{color:#26558a}
+.serviceTabs button{font-size:13px}.serviceTabs button[aria-pressed=true]{background:#eaf0f7;border-radius:5px;color:#234263;border-bottom-color:transparent}.serviceTabs{padding-bottom:7px}
+.deskTools{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0}.deskTools select{width:auto}.deskTools button{background:#315c9e;color:white;border-color:#315c9e}
+.svcTable th,.svcTable td{padding:13px 16px}.svcTable td{font-size:14px}.debugGrid{grid-template-columns:1fr 1fr}.debugGrid h3{margin:0 0 14px}.debugGrid .primary{margin-top:12px}
+@media(max-width:850px){.debugGrid,.portalCards{grid-template-columns:1fr}.workMetrics{gap:5px}.workMetrics>div{padding:10px}.workMetrics small{font-size:11px}.workMetrics strong{font-size:17px}}
+@media(max-width:700px){#workspace aside{flex-basis:clamp(106px,27vw,155px);padding:15px 6px 10px}.sideBrand{padding:0 2px}.sideBrand span,.crumb small{display:none}.spaceIdentity{margin:12px 0 0;padding:7px}.spaceIdentity small{font-size:10px}#workspace #menu>button{font-size:12px;padding:8px 4px}.pageHeading{margin-top:18px}.deskTools{flex-wrap:wrap}.workMetrics{grid-template-columns:1fr}.workMetrics>div{display:flex;align-items:center;justify-content:space-between}.workMetrics small{margin:0}.content .crumb{gap:6px}.workspaceBanner h2{font-size:18px}}

@@ -2,6 +2,7 @@
 import json
 from contextlib import closing, contextmanager
 from datetime import date, timedelta
+from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -25,6 +26,7 @@ def migrate(db):
     }
     for name,columns in tables.items():
         db.execute(f"CREATE TABLE IF NOT EXISTS {name}({columns})")
+    db.execute("CREATE TABLE IF NOT EXISTS direct_requests(owner INTEGER,request_id TEXT,ticket INTEGER,PRIMARY KEY(owner,request_id))")
     if "asked_at" not in {r[1] for r in db.execute("PRAGMA table_info(turns)")}:
         db.execute("ALTER TABLE turns ADD COLUMN asked_at TEXT")
     if not db.execute("SELECT 1 FROM task_templates LIMIT 1").fetchone():
@@ -41,6 +43,10 @@ class Feedback(BaseModel):
 
 class Summary(BaseModel):
     summary:str=Field(min_length=1,max_length=3500)
+
+
+class DirectTicket(Summary):
+    request_id:UUID
 
 
 class Update(BaseModel):
@@ -123,11 +129,31 @@ def router(connect,current):
             if cursor.rowcount:event(db,cursor.lastrowid,u,"提交工单 · 待处理")
             return {"id":db.execute("SELECT id FROM tickets WHERE turn=?",(tid,)).fetchone()[0]}
 
+    @api.get("/mine/feedback")
+    def my_feedback(request:Request):
+        with access(request) as (db,u):
+            return rows(db,"""SELECT f.question,f.helpful,f.reason,f.state,f.stamp
+                FROM feedback f JOIN turns t ON t.id=f.turn JOIN consultations c ON c.id=t.thread
+                WHERE c.owner=? ORDER BY f.stamp DESC""",(u["id"],))
+
+    @api.post("/tickets")
+    def create_ticket(data:DirectTicket,request:Request):
+        with access(request,write=True) as (db,u):
+            summary=data.summary.strip()
+            if not summary:raise HTTPException(400,"请填写事项摘要")
+            key=(u["id"],str(data.request_id))
+            existing=db.execute("SELECT ticket FROM direct_requests WHERE owner=? AND request_id=?",key).fetchone()
+            if existing:return {"id":existing[0]}
+            tid=db.execute("INSERT INTO tickets(owner,summary) VALUES(?,?)",(u["id"],summary)).lastrowid
+            db.execute("INSERT INTO direct_requests VALUES(?,?,?)",(*key,tid))
+            event(db,tid,u,"提交工单 · 待处理")
+            return {"id":tid}
+
     @api.get("/tickets")
     def tickets(request:Request,manage:bool=False):
         with access(request,admin=manage) as (db,u):
             where,args=("",()) if manage else ("WHERE t.owner=? OR t.handler=?",(u["id"],u["id"]))
-            return rows(db,f"""SELECT t.id,t.summary,t.state,t.stamp,t.handler,u.name AS employee,h.name AS assignee
+            return rows(db,f"""SELECT t.id,t.summary,t.state,t.stamp,COALESCE((SELECT MAX(e.stamp) FROM ticket_events e WHERE e.ticket=t.id),t.stamp) AS updated,t.handler,u.name AS employee,h.name AS assignee
                 FROM tickets t JOIN users u ON u.id=t.owner LEFT JOIN users h ON h.id=t.handler {where}
                 ORDER BY CASE t.state WHEN '待处理' THEN 0 WHEN '处理中' THEN 1 ELSE 2 END,t.id DESC""",args)
 

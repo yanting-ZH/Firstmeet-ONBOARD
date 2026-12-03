@@ -139,9 +139,15 @@ async function assignTasks(templates){
 }
 async function servicePage(page,version){
   const manage=page==="services",mine=page==="mywork";
-  const tabs=manage?["工单","入职任务模板","反馈跟进"]:mine?["工单","入职任务"]:["员工问询"];
+  const tabs=manage?["工单","入职任务模板","反馈跟进"]:mine?["工单","入职任务","问答反馈"]:["员工问询"];
   const listing=el("listing"),actions=el("actions"),strip=node("div",undefined,"serviceTabs"),panel=node("section");
   let selected=tabs[0],generation=0;
+  const metrics=node("div",undefined,"workMetrics");
+  if(manage||mine){
+    listing.append(workspaceBanner(mine?"EMPLOYEE SERVICE DESK":"HR SERVICE DESK",
+      mine?"从提问到办好，每一步都看得见":"员工服务处理中心",
+      mine?"人工协助 · 入职待办 · 反馈进展":"工单指派与回复 · 入职任务分派 · 反馈跟进"),metrics);
+  }
   if(tabs.length>1)listing.append(strip);
   listing.append(panel);
   const render=async()=>{
@@ -149,19 +155,45 @@ async function servicePage(page,version){
     if(version!==pageVersion)return;
     actions.replaceChildren();panel.replaceChildren();
     for(const b of strip.children)b.setAttribute("aria-pressed",String(b.textContent===selected));
+    let overviewTickets,overviewTasks,overviewFeedback;
+    function updateCounts(){
+      drawMetrics(metrics,mine?[
+        ["未关闭工单",overviewTickets.filter(t=>t.state!=="已关闭").length],
+        ["入职任务进度",overviewTasks.filter(t=>t.done).length+" / "+overviewTasks.length],
+        ["待跟进反馈",overviewFeedback.filter(t=>!t.helpful&&t.state!=="已处理").length]
+      ]:[["待处理工单",overviewTickets.filter(t=>t.state==="待处理").length],
+         ["处理中工单",overviewTickets.filter(t=>t.state==="处理中").length],
+         ["待跟进反馈",overviewFeedback.filter(t=>t.helpful===0&&t.followup!=="已处理").length]]);
+    }
+    if(manage||mine){
+      [overviewTickets,overviewTasks,overviewFeedback]=await Promise.all([
+        api("service/tickets?manage="+manage),mine?api("service/tasks"):Promise.resolve([]),
+        api(mine?"service/mine/feedback":"service/inquiries")]);
+      if(!active())return;
+      updateCounts();
+    }
     if(selected==="工单"){
       const endpoint="service/tickets?manage="+manage;
-      let list=await api(endpoint);if(!active())return;
+      let list=overviewTickets;
       const filter=dropdown(["全部状态",...ticketStates]),table=node("div");
-      const paint=()=>table.replaceChildren(serviceTable(["事项摘要","员工","状态","经办人","提交时间"],list.filter(t=>filter.value==="全部状态"||t.state===filter.value).map(t=>[
-        svcAction("#"+t.id+"　"+t.summary.split("\n")[0],()=>openTicket(t.id,manage,render)),t.employee,badge(t.state),t.assignee||"待指派",leaveTime(t.stamp)]),"暂无符合条件的工单"));
-      filter.onchange=paint;panel.append(labeled("筛选工单",filter),table);paint();
+      const paint=()=>table.replaceChildren(serviceTable(["工单 / 事项摘要","申请人","状态","经办人","最近更新","操作"],list.filter(t=>filter.value==="全部状态"||t.state===filter.value).map(t=>[
+        "#"+t.id+"　"+t.summary.split("\n")[0],t.employee,badge(t.state),t.assignee||"待指派",leaveTime(t.updated||t.stamp),svcAction("查看跟进",()=>openTicket(t.id,manage,render))]),"暂无符合条件的工单"));
+      const tools=node("div",undefined,"deskTools");
+      filter.setAttribute("aria-label","工单状态");tools.append(filter);
+      if(mine)tools.append(action("＋ 新建工单",()=>{
+        const summary=textField("",true),request_id=crypto.randomUUID();summary.required=true;summary.maxLength=3500;
+        formPanel("新建工单",[labeled("请描述需要协助的事项",summary)],"提交工单",async()=>{
+          const result=await api("service/tickets",{summary:summary.value,request_id});
+          el("notice").textContent="工单 #"+result.id+" 已提交";await render();
+        });
+      }));
+      filter.onchange=paint;panel.append(tools,table);paint();
       if(manage){
         async function poll(){
           if(!active())return;
           try{
             const next=await api(endpoint);
-            if(active() && JSON.stringify(list)!==JSON.stringify(next)){list=next;paint();}
+            if(active() && JSON.stringify(list)!==JSON.stringify(next)){list=overviewTickets=next;updateCounts();paint();}
           }catch(err){if(active())el("notice").textContent=err.message;}
           if(active())setTimeout(poll,3000);
         }
@@ -172,11 +204,14 @@ async function servicePage(page,version){
       actions.append(svcAction("分派入职任务",()=>assignTasks(ts)),action("新增模板",()=>editTemplate(null,render)));
       panel.append(serviceTable(["任务名称","具体要求","截止时间","操作"],ts.map(t=>[t.name,t.description,"入职后 "+t.days+" 天",action("编辑",()=>editTemplate(t,render))]),"暂无模板"));
     }else if(selected==="入职任务"){
-      const tasks=await api("service/tasks");if(!active())return;
+      const tasks=overviewTasks;
       panel.append(serviceTable(["任务","具体要求","截止日期","状态","操作"],tasks.map(t=>[t.name,t.description,t.due,badge(t.done?"已完成":t.overdue?"逾期":"待完成"),
         t.done?"已确认":svcAction("确认完成",async()=>{await api("service/tasks/"+t.id+"/complete",{});await render();})]),"暂无分派给你的入职任务"),node("small","确认完成表示你本人已核对任务，外部系统的开通状态请以实际结果为准。"));
+    }else if(selected==="问答反馈"){
+      panel.append(serviceTable(["原问题","我的评价","跟进状态","提交时间"],overviewFeedback.map(f=>[
+        f.question,f.helpful?"有帮助":f.reason,f.helpful?"已记录":badge(f.state),leaveTime(f.stamp)]),"暂无已提交的问答反馈"));
     }else{
-      const follow=selected==="反馈跟进",list=await api("service/inquiries");if(!active())return;
+      const follow=selected==="反馈跟进",list=overviewFeedback||await api("service/inquiries");if(!active())return;
       const search=textField();search.placeholder="搜索问题、姓名或部门";search.setAttribute("aria-label",search.placeholder);
       const filter=dropdown(follow?["全部状态",...followStates]:["全部问询","无帮助反馈","执行失败","已完成"]);
       const tools=node("div",undefined,"policyFilters"),table=node("div");tools.append(search,filter);panel.append(tools,table);

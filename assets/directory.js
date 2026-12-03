@@ -33,13 +33,15 @@ async function showPage(page, notice="") {
   clearTimeout(chatTimer);
   el("chatNav").hidden=page!=="chat";
   const version = ++pageVersion;
-  el("directory").hidden = page === "home";
+  el("directory").hidden = false;
   el("welcome").hidden = page !== "home";
   el("pageTitle").textContent = {mywork:"我的工单与入职",inquiries:"员工问询",services:"服务管理",chat:"员工服务助手",search:"查找测试",model:"模型配置",home:"工作概览",org:"组织架构",staff:"员工管理",library:"制度知识库",ledger:"年假管理",mine:"我的年假",center:"制度中心"}[page];
+  workspaceShell(page);
   el("menu").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed",String(b.dataset.page===page)));
   const listing=el("listing"), actions=el("actions");
   listing.replaceChildren(); actions.replaceChildren(); el("notice").textContent=notice;
   try {
+    if(page==="home") workspaceHome(listing);
     if (["mywork","inquiries","services"].includes(page)) await servicePage(page,version);
     if (page==="chat") await chatPage(version);
     if (page==="search") await searchPage(version);
@@ -49,7 +51,7 @@ async function showPage(page, notice="") {
     if (page==="org") {
       const groups=await api("organization");
       if (version!==pageVersion) return;
-      if (!el("manageNav").hidden) actions.append(action("员工管理",()=>showPage("staff")),action("新增部门",()=>openForm("deptDialog")));
+      if (["HR 管理员","系统管理员"].includes(directoryUser.role)) actions.append(action("员工管理",()=>showPage("staff")),action("新增部门",()=>openForm("deptDialog")));
       listing.append(node("h2","公司组织架构"));
       const cards=node("div",undefined,"groups");
       for (const [dept,members] of Object.entries(groups)) {
