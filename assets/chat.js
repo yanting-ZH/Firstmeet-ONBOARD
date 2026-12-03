@@ -9,6 +9,7 @@ function fold(label) {
 
 function drawAnswer(turn, interactive=true) {
   const box=node("article",undefined,"reply");
+  if (interactive && isConcierge) box.append(conciergeSignature());
   if (!turn.result) {
     box.append(node("p",turn.error||"正在查询并核对依据，请稍候…"));
     if(interactive && turn.error)answerActions(box,turn);
@@ -57,11 +58,17 @@ async function chatPage(version){
   input.placeholder="输入你的问题，例如：我还有几天年假？";input.maxLength=2000;
   input.setAttribute("aria-label","你的问题");send.setAttribute("aria-label","发送");
   form.append(input,send,node("small","回答前核对制度与数据"),node("small","制度解释附原文依据；个人信息仅查询本人记录。依据不足时会明确说明。"));
-  pane.append(feed,form);listing.append(pane);
+  pane.append(feed,form);
+  const concierge=isConcierge ? buildConcierge(listing,pane,ask) : null;
+  if(concierge){
+    form.querySelectorAll("small").forEach(item=>item.remove());
+    form.append(node("small","回答会附上制度依据。需要人工协助时，可在回答下方转工单。"));
+  }else listing.append(pane);
   let busy=false;
-  function waiting(on){busy=on;send.disabled=on;send.textContent=on?"⟳":"↑";send.classList.toggle("waiting",on);send.setAttribute("aria-busy",String(on));send.setAttribute("aria-label",on?"正在等待回答":"发送");}
+  function waiting(on){concierge?.setThinking(on);busy=on;send.disabled=on;send.textContent=on?"⟳":"↑";send.classList.toggle("waiting",on);send.setAttribute("aria-busy",String(on));send.setAttribute("aria-label",on?"正在等待回答":"发送");}
   async function recent(){
     const threads=await api("assistant/recent");if(version!==pageVersion)return;
+    concierge?.setHistory(threads);
     el("recentChats").replaceChildren(...threads.map(t=>action(t.title,()=>{currentChat=t.id;showPage("chat");})));
   }
   async function read(){
@@ -69,6 +76,7 @@ async function chatPage(version){
     feed.replaceChildren();
     rows.forEach(t=>feed.append(node("p",t.question,"question"),drawAnswer(t)));
     const pending=rows.some(t=>t.state==="等待中");waiting(pending);
+    if(concierge)feed.scrollTop=feed.scrollHeight;
     if(pending)chatTimer=setTimeout(()=>read().catch(fail),1000);
   }
   function fail(err){if(version===pageVersion){waiting(false);el("notice").textContent=err.message;}}
@@ -91,6 +99,12 @@ async function chatPage(version){
   el("freshChat").onclick=()=>{currentChat=null;showPage("chat");};
   await recent();if(version!==pageVersion)return;
   if(currentChat){await read();return;}
+  if(concierge){
+    const greeting=node("section",undefined,"conciergeGreeting");
+    greeting.append(robotIcon(),node("h2",directoryUser.name+"，你好 👋"),node("p","今天有什么可以帮你？可以直接问我，也可以从下面的话题开始。"));
+    feed.append(greeting);
+    return;
+  }
   feed.append(node("h2","工作中的疑问，从这里开始。"));
   const quick=node("div",undefined,"quickCards");
   for(const [label,q] of [["了解公司制度","公司的报销需要哪些材料，流程是什么？"],["查查我的年假","我今年还剩多少年假？"],["找到办事方法","新员工入职首日要办理哪些手续？"]])quick.append(action(label,()=>ask(q)));

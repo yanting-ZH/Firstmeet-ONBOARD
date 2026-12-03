@@ -19,7 +19,8 @@ function initDirectory(user) {
   el("manageGroup").hidden=el("inquiryNav").hidden=el("serviceNav").hidden=el("manageNav").hidden;
   el("leaveNav").hidden=el("manageNav").hidden;
   el("policyNav").hidden=el("manageNav").hidden;
-  showPage("home");
+  const target=new URLSearchParams(location.search).get("page");
+  showPage(isConcierge ? "chat" : ["mywork","chat"].includes(target) ? target : "home");
 }
 function personLabel(person) {
   const box = node("span", undefined, "person");

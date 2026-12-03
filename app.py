@@ -126,6 +126,7 @@ async def local_access(request, call_next):
     return response
 
 
+@app.get("/assistant")
 @app.get("/")
 def index():
     return FileResponse(ROOT / "assets" / "index.html")
