@@ -19,6 +19,7 @@ import uvicorn
 import directory_api
 import policy_api
 import leave_api
+import feishu_api
 import model_api
 import assistant_api
 import service_api
@@ -55,6 +56,7 @@ async def lifespan(application):
             directory_api.migrate(db)
             policy_api.migrate(db)
             leave_api.migrate(db)
+            feishu_api.migrate(db)
             model_api.migrate(db)
             assistant_api.migrate(db)
             service_api.migrate(db)
@@ -93,11 +95,14 @@ def current(db, request):
         (token_key(request.cookies.get("sid", "")), time.time())).fetchone()
 
 
-def login_session(db, uid):
+def login_session(db, uid, response=None, feishu_identity=None):
     token = secrets.token_urlsafe(32)
     db.execute("DELETE FROM sessions WHERE expires<=?", (time.time(),))
     db.execute("INSERT INTO sessions VALUES(?,?,?)", (token_key(token), uid, time.time()+28800))
-    response = JSONResponse({"ok": True})
+    if feishu_identity:
+        db.execute("DELETE FROM fs_sessions WHERE token NOT IN (SELECT token FROM sessions)")
+        db.execute("INSERT INTO fs_sessions VALUES(?,?,?)",(token_key(token),*feishu_identity))
+    if response is None:response = JSONResponse({"ok": True})
     response.set_cookie("sid", token, httponly=True, samesite="strict", max_age=28800)
     return response
 
@@ -237,6 +242,7 @@ app.include_router(governance.router(connect,current))
 app.include_router(developer_api.router(connect,current))
 app.include_router(service_api.router(connect,current))
 app.include_router(assistant_api.router(connect,current))
+app.include_router(feishu_api.router(connect,current,login_session))
 app.include_router(model_api.router(connect,current))
 app.include_router(leave_api.router(connect,current))
 app.include_router(policy_api.router(connect,current))

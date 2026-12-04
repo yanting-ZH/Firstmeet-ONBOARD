@@ -37,7 +37,7 @@ async function showPage(page, notice="", policyId=null) {
   const version = ++pageVersion;
   el("directory").hidden = false;
   el("welcome").hidden = page !== "home";
-  el("pageTitle").textContent = {...governanceTitles,...workflowPages,audit:"操作审计",developer:"开发者后台",mywork:"我的工单与入职",inquiries:"员工问询",services:"服务管理",chat:"员工服务助手",search:"查找测试",model:"模型配置",home:"工作概览",org:"组织架构",staff:"员工管理",library:"制度知识库",ledger:"年假管理",mine:"我的年假",center:"制度中心"}[page];
+  el("pageTitle").textContent = {...governanceTitles,...workflowPages,feishu:"飞书接入",audit:"操作审计",developer:"开发者后台",mywork:"我的工单与入职",inquiries:"员工问询",services:"服务管理",chat:"员工服务助手",search:"查找测试",model:"模型配置",home:"工作概览",org:"组织架构",staff:"员工管理",library:"制度知识库",ledger:"年假管理",mine:"我的年假",center:"制度中心"}[page];
   workspaceShell(page);
   el("menu").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed",String(b.dataset.page===page)));
   const listing=el("listing"), actions=el("actions");
@@ -47,6 +47,7 @@ async function showPage(page, notice="", policyId=null) {
 
     if(page==="model")actions.append(action("查找测试",()=>showPage("search")));
     if(page==="staff")actions.append(action("新增部门",()=>openForm("deptDialog")));
+    if(page==="feishu") await feishuPage(listing,version);
     if(page==="audit") await auditPage(listing,version);
     if(page==="analytics") await analyticsPage(version);
     if(page==="conflicts") await conflictPage(version,policyId);

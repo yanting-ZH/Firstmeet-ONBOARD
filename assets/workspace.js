@@ -5,7 +5,7 @@ const spaceConfig={
 };
 function activeSpace(){
   const space=spaceConfig[location.pathname.slice(1)]||spaceConfig.employee;
-  if(space===spaceConfig.operations && directoryUser.role==="系统管理员")return {...space,pages:[...space.pages,"model","audit"]};
+  if(space===spaceConfig.operations && directoryUser.role==="系统管理员")return {...space,pages:[...space.pages,"model","feishu","audit"]};
   return space;
 }
 function workspaceShell(page){
