@@ -31,10 +31,9 @@ function personLabel(person) {
 let pageVersion = 0;
 async function showPage(page, notice="", policyId=null) {
   const nested={allTraces:"inquiries",search:"model"};
-  if(!activeSpace().pages.includes(nested[page]||page))return;
+  if(!(isConcierge && page==="chat") && !activeSpace().pages.includes(nested[page]||page))return;
   clearTimeout(policyTimer);
   clearTimeout(chatTimer);
-  el("chatNav").hidden=page!=="chat";
   const version = ++pageVersion;
   el("directory").hidden = false;
   el("welcome").hidden = page !== "home";

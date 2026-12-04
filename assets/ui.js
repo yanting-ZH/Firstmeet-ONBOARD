@@ -34,7 +34,6 @@ async function render() {
   ++pageVersion;
   clearTimeout(chatTimer);
   currentChat=null;
-  el("recentChats").replaceChildren();
   el("listing").replaceChildren();
   el("entry").reset();
   el("entry").elements.password.type = "password";

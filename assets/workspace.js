@@ -1,5 +1,5 @@
 const spaceConfig={
-  employee:{name:"员工服务空间",label:"EMPLOYEE WORKSPACE",entry:"chat",pages:["chat","mywork","inbox","receipts","traces","center","org","mine"]},
+  employee:{name:"员工服务空间",label:"EMPLOYEE WORKSPACE",entry:"mywork",pages:["mywork","inbox","receipts","traces","center","org","mine"]},
   hr:{name:"HR 管理后台",label:"HR WORKSPACE",entry:"home",pages:["home","library","staff","ledger","inquiries","services","campaigns","conflicts"]},
   operations:{name:"产品运营后台",label:"PRODUCT OPERATIONS",entry:"analytics",pages:["analytics","gaps","developer","releases"]}
 };

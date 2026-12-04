@@ -12,7 +12,7 @@ import socket
 from http.client import HTTPConnection, HTTPException as HTTPClientError
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 import uvicorn
@@ -155,6 +155,8 @@ def audit_events(request:Request):
 @app.get("/hr")
 @app.get("/operations")
 def index(request:Request):
+    if request.url.path=="/employee" and request.query_params.get("page")=="chat":
+        return RedirectResponse("/assistant")
     allowed={"/hr":"HR 管理员","/operations":"产品运营"}
     with closing(connect()) as db:
         user=current(db,request)

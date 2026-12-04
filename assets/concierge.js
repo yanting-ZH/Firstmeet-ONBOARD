@@ -24,7 +24,7 @@ function buildConcierge(listing,pane,ask){
   const close=action("返回咨询",()=>guide.close());
   guide.append(node("h2","产品学习"),node("p","查询制度后，展开「回答依据」可查看原文和版本。"),node("p","查询年假时可查看本人的余额与变动记录。需要 HR 跟进时，可在回答下方转人工，并在「我的工单与入职」查看进展。"),close);
   const mark=node("i",undefined,"deskMark");mark.append(deskIcon("leaf"));
-  bar.append(mark,node("b","初见"),node("span","ONBOARD","deskWordmark"),node("span","员工服务中心","deskLabel"),action("产品学习",()=>guide.showModal()),conciergeLink("工作台","/"),identity,action("退出",()=>el("exit").click()));
+  bar.append(mark,node("b","初见"),node("span","ONBOARD","deskWordmark"),node("span","员工服务中心","deskLabel"),action("产品学习",()=>guide.showModal()),conciergeLink("工作台","/employee"),identity,action("退出",()=>el("exit").click()));
   const grid=node("div",undefined,"conciergeGrid"),profile=node("section",undefined,"conciergeProfile");
   const portrait=node("div",undefined,"robotPortrait"),robot=robotIcon(),status=node("span","等待提问");
   status.setAttribute("role","status");

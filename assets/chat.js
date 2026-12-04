@@ -59,23 +59,20 @@ async function chatPage(version){
   input.setAttribute("aria-label","你的问题");send.setAttribute("aria-label","发送");
   form.append(input,send,node("small","回答前核对制度与数据"),node("small","制度解释附原文依据；个人信息仅查询本人记录。依据不足时会明确说明。"));
   pane.append(feed,form);
-  const concierge=isConcierge ? buildConcierge(listing,pane,ask) : null;
-  if(concierge){
-    form.querySelector("small").prepend(deskIcon("shield"));
-  }else listing.append(pane);
+  const concierge=buildConcierge(listing,pane,ask);
+  form.querySelector("small").prepend(deskIcon("shield"));
   let busy=false;
-  function waiting(on){concierge?.setThinking(on);busy=on;send.disabled=on;send.textContent=on?"⟳":"↑";send.classList.toggle("waiting",on);send.setAttribute("aria-busy",String(on));send.setAttribute("aria-label",on?"正在等待回答":"发送");}
+  function waiting(on){concierge.setThinking(on);busy=on;send.disabled=on;send.textContent=on?"⟳":"↑";send.classList.toggle("waiting",on);send.setAttribute("aria-busy",String(on));send.setAttribute("aria-label",on?"正在等待回答":"发送");}
   async function recent(){
     const threads=await api("assistant/recent");if(version!==pageVersion)return;
-    concierge?.setHistory(threads);
-    el("recentChats").replaceChildren(...threads.map(t=>action(t.title,()=>{currentChat=t.id;showPage("chat");})));
+    concierge.setHistory(threads);
   }
   async function read(){
     const rows=await api("assistant/thread/"+currentChat);if(version!==pageVersion)return;
     feed.replaceChildren();
     rows.forEach(t=>feed.append(node("p",t.question,"question"),drawAnswer(t)));
     const pending=rows.some(t=>t.state==="等待中");waiting(pending);
-    if(concierge)feed.scrollTop=feed.scrollHeight;
+    feed.scrollTop=feed.scrollHeight;
     if(pending)chatTimer=setTimeout(()=>read().catch(fail),1000);
   }
   function fail(err){if(version===pageVersion){waiting(false);el("notice").textContent=err.message;}}
@@ -95,18 +92,9 @@ async function chatPage(version){
       e.preventDefault();ask(input.value);
     }
   };
-  el("freshChat").onclick=()=>{currentChat=null;showPage("chat");};
   await recent();if(version!==pageVersion)return;
   if(currentChat){await read();return;}
-  if(concierge){
-    feed.append(conciergeWelcome(ask));
-    return;
-  }
-  feed.append(node("h2","工作中的疑问，从这里开始。"));
-  const quick=node("div",undefined,"quickCards");
-  for(const [label,q] of [["了解公司制度","公司的报销需要哪些材料，流程是什么？"],["查查我的年假","我今年还剩多少年假？"],["找到办事方法","新员工入职首日要办理哪些手续？"]])quick.append(action(label,()=>ask(q)));
-  feed.append(quick,node("small","试着问问"));
-  for(const q of ["年假可以结转到明年吗？","试用期有哪些规定？"])feed.append(action(q,()=>ask(q)));
+  feed.append(conciergeWelcome(ask));
 }
 
 async function searchPage(version){
