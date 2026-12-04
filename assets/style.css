@@ -114,3 +114,16 @@ button:disabled{cursor:default;opacity:.62}
 #policyDownload { white-space: nowrap; }
 #policyArticle { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 18px 24px; }
 #policyArticle pre { margin: 0; }
+
+.hrMetrics,.hrQueues{display:grid;gap:16px}
+.hrMetrics{grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));margin-bottom:24px}
+.hrMetrics button{text-align:left;padding:20px;border:1px solid #284865;border-radius:12px;background:#203c57;color:white}
+.hrMetrics button:hover{background:#2a4b69}
+.hrMetrics strong{display:block;margin-top:10px;font-size:32px;line-height:1.2;font-variant-numeric:tabular-nums}
+.hrQueues{grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));align-items:start}
+.hrQueues section{min-width:0;background:white;border:1px solid #dae2eb;border-radius:12px;padding:18px}
+.hrQueueHead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.hrQueueHead h2{font-size:18px;margin:0}
+.hrQueueItem{display:grid;text-align:left;gap:5px;width:100%;padding:14px 4px;border:0;border-radius:0;border-top:1px solid #e4eaf1;overflow-wrap:anywhere}
+.hrQueueItem small{color:#516980}
+.hrQueueItem:hover{background:#f2f6fa}

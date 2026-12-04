@@ -15,6 +15,7 @@ async function portal(){
     if(!learning){const b=document.createElement("button");b.textContent="退出当前账号";b.onclick=async()=>{const r=await fetch("/api/logout",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});if(r.ok)location.assign("/");};id("cards").append(b);}
     return;
   }
+  id("cards").className="workspaceChoices";
   for(const [path,title,description,role] of [
     ["/employee","员工页","咨询制度、查询本人年假，跟进工单与入职任务。"],
     ["/hr","HR 管理后台","维护组织与员工信息，管理制度发布和员工服务。","HR 管理员"],

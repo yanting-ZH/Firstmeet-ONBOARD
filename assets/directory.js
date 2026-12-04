@@ -53,7 +53,7 @@ async function showPage(page, notice="", policyId=null) {
     if(page==="conflicts") await conflictPage(version,policyId);
     if(page==="developer") await developerPage(version);
     if(Object.hasOwn(workflowPages,page)) await workflowPage(page,version);
-    if(page==="home") workspaceHome(listing);
+    if(page==="home") await workspaceHome(listing,version);
     if (["mywork","inquiries","services"].includes(page)) await servicePage(page,version);
     if (page==="chat") await chatPage(version);
     if (page==="search") await searchPage(version);

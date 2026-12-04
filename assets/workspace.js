@@ -22,13 +22,40 @@ function workspaceShell(page){
   document.querySelectorAll("#menu > .navGroup").forEach(g=>g.hidden=true);
   el("workspace").querySelector(".content").scrollTop=0;
 }
-function workspaceHome(listing){
-  const cards=node("div",undefined,"portalCards");
-  for(const page of activeSpace().pages.filter(p=>p!=="home")){
-    const title=document.querySelector('#menu [data-page="'+page+'"]').textContent;
-    const button=action(title,()=>showPage(page));button.className="portalCard";cards.append(button);
+async function workspaceHome(listing,version){
+  const [tickets,library,campaigns]=await Promise.all([
+    api("service/tickets?manage=true"),api("policies?manage=true"),api("service/campaigns")
+  ]);
+  if(version!==pageVersion)return;
+  const waiting=tickets.filter(t=>t.state==="待处理").sort((a,b)=>a.id-b.id);
+  const active=tickets.filter(t=>t.state==="处理中");
+  const drafts=library.items.filter(p=>p.status==="待发布");
+  const unsigned=campaigns.reduce((sum,c)=>sum+c.total-c.signed,0);
+  const metrics=node("div",undefined,"hrMetrics");
+  for(const [title,count,page] of [["待处理工单",waiting.length,"services"],["处理中工单",active.length,"services"],["待发布制度",drafts.length,"library"],["待签收人次",unsigned,"campaigns"]]){
+    const button=action("",()=>showPage(page));
+    button.append(node("span",title),node("strong",String(count)));metrics.append(button);
   }
-  listing.append(cards);
+  const panels=node("div",undefined,"hrQueues");
+  function queue(title,page,rows,empty){
+    const panel=node("section"),head=node("div",undefined,"hrQueueHead");
+    head.append(node("h2",title),action("查看全部",()=>showPage(page)));panel.append(head);
+    if(!rows.length)panel.append(node("p",empty,"serviceEmpty"));
+    for(const [label,detail,run] of rows){
+      const button=svcAction("",run);button.className="hrQueueItem";
+      button.append(node("strong",label),node("small",detail));panel.append(button);
+    }
+    panels.append(panel);
+  }
+  queue("待受理工单","services",waiting.slice(0,5).map(t=>[
+    t.summary,"#"+t.id+" · "+t.employee+" · "+leaveTime(t.stamp),
+    ()=>openTicket(t.id,true,()=>showPage("home"))
+  ]),"当前没有待受理工单");
+  queue("待发布制度","library",drafts.slice(0,5).map(p=>[
+    p.title,p.scope+" · 版本 "+p.version+" · "+p.effective+" 生效",
+    ()=>showPage("conflicts","",p.id)
+  ]),"当前没有待发布制度");
+  listing.append(metrics,panels);
 }
 function workspaceBanner(kicker,title,sub){
   const banner=node("section",undefined,"workspaceBanner");
