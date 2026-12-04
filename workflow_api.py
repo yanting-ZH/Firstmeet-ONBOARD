@@ -135,6 +135,7 @@ def register(api,access):
             aid=db.execute("INSERT INTO receipts(policy,title,version,body,scope) VALUES(?,?,?,?,?)",
                 (pid,h["title"],h["version"],h["body"],data.scope)).lastrowid
             db.executemany("INSERT INTO recipients(activity,owner) VALUES(?,?)",[(aid,p[0]) for p in people])
+            db.execute("INSERT INTO workspace_audit(action,actor,target) VALUES(?,?,?)",("发起签收",u["name"],aid))
             db.execute("INSERT INTO receipt_requests VALUES(?,?,?)",(*key,aid))
             return {"id":aid}
 
@@ -172,7 +173,7 @@ def register(api,access):
     @contextmanager
     def gap_access(request,write=False):
         with access(request,write=write) as (db,u):
-            if u["role"] not in ("产品运营","系统管理员","HR 管理员"):
+            if u["role"] not in ("产品运营","系统管理员"):
                 raise HTTPException(403,"当前账号无权操作知识缺口")
             yield db,u
 

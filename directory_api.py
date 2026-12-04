@@ -88,6 +88,7 @@ def router(connect, current, derive, roles):
                 raise HTTPException(400,error)
             if db.execute("SELECT 1 FROM users WHERE account=?", (data.account.strip(),)).fetchone():
                 raise HTTPException(409,"员工编号重复")
+            db.execute("INSERT INTO workspace_audit(action,actor,target) VALUES(?,?,?)",("创建员工",actor["name"],data.account.strip()))
             insert(db,data,derive)
         return {"ok":True}
 
@@ -105,6 +106,7 @@ def router(connect, current, derive, roles):
             db.execute("INSERT OR IGNORE INTO departments VALUES(?)",(data.department.strip(),))
             db.execute("UPDATE users SET name=?, department=?, enabled=? WHERE id=?",
                        (data.name.strip(),data.department.strip(),data.enabled,uid))
+            db.execute("INSERT INTO workspace_audit(action,actor,target) VALUES(?,?,?)",("修改员工",actor["name"],uid))
             if data.password:
                 salt=secrets.token_bytes(16)
                 db.execute("UPDATE users SET salt=?,digest=? WHERE id=?",(salt,derive(data.password,salt),uid))
@@ -160,6 +162,7 @@ def router(connect, current, derive, roles):
                         error="员工编号重复"
                     seen.add(person.account)
                     if confirm and not error:
+                        db.execute("INSERT INTO workspace_audit(action,actor,target) VALUES(?,?,?)",("导入员工",actor["name"],person.account))
                         insert(db,person,derive)
                     results.append({"number":number,"name":person.name,"account":person.account,"error":error})
             except csv.Error:

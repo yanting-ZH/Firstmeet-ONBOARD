@@ -61,6 +61,7 @@ async def lifespan(application):
             workflow_api.migrate(db)
             developer_api.migrate(db)
             governance.migrate(db)
+            db.execute("""CREATE TABLE IF NOT EXISTS workspace_audit(id INTEGER PRIMARY KEY, action TEXT NOT NULL, actor TEXT NOT NULL, target TEXT NOT NULL, stamp TEXT DEFAULT(strftime('%Y-%m-%dT%H:%M:%fZ','now')))""")
         pending = [r[0] for r in db.execute("SELECT id FROM policies WHERE status='排队中'")]
 
     async def recover():
@@ -132,9 +133,34 @@ async def local_access(request, call_next):
     return response
 
 
-@app.get("/assistant")
 @app.get("/")
-def index():
+@app.get("/learning")
+def portal():
+    return FileResponse(ROOT / "assets" / "portal.html")
+
+
+@app.get("/api/audit")
+def audit_events(request:Request):
+    with closing(connect()) as db:
+        actor=current(db,request)
+        if not actor or actor["role"]!="系统管理员": raise HTTPException(403,"仅系统管理员可查看操作审计")
+        return [dict(row) for row in db.execute("""SELECT action,actor,target,stamp FROM workspace_audit
+            UNION ALL SELECT CASE WHEN action LIKE '发布 v%' THEN '发布提示词' ELSE '修改模型配置' END,
+            actor_name,'版本 '||version,stamp FROM operation_audit WHERE action LIKE '发布 v%' OR action='保存模型配置'
+            ORDER BY stamp DESC""")]
+
+
+@app.get("/assistant")
+@app.get("/employee")
+@app.get("/hr")
+@app.get("/operations")
+def index(request:Request):
+    allowed={"/hr":"HR 管理员","/operations":"产品运营"}
+    with closing(connect()) as db:
+        user=current(db,request)
+        role=allowed.get(request.url.path)
+        if user and role and user["role"] not in (role,"系统管理员"):
+            return FileResponse(ROOT/"assets"/"portal.html",status_code=403)
     return FileResponse(ROOT / "assets" / "index.html")
 
 
@@ -220,7 +246,8 @@ def existing_workspace(port):
     try:
         connection.request("GET", "/")
         response = connection.getresponse()
-        return response.status == 200 and "<title>初见 · 企业员工服务</title>".encode() in response.read(4096)
+        header=response.read(4096)
+        return response.status==200 and any(title.encode() in header for title in ("<title>初见 · 企业员工服务</title>","<title>初见 · 工作空间</title>"))
     except (OSError, HTTPClientError):
         return False
     finally:

@@ -37,7 +37,7 @@ function buildConcierge(listing,pane,ask){
     const item=node("span",label);item.prepend(deskIcon(icon));assurances.append(item);
   }
   intro.append(node("small","很高兴见到你","profileHello"),node("h2","我是小初，\n你的工作好帮手。"),node("p","从入职第一天，到工作中的每一天，\n有不清楚的事，都可以问我。"),assurances);
-  const topics=node("div",undefined,"topicList"),leave=action("查年假余额",()=>ask(deskTopics[0][3])),work=conciergeLink("入职清单与工单","/?page=mywork");
+  const topics=node("div",undefined,"topicList"),leave=action("查年假余额",()=>ask(deskTopics[0][3])),work=conciergeLink("入职清单与工单","/employee?page=mywork");
   leave.prepend(deskIcon("calendar"));work.prepend(deskIcon("task"));
   topics.append(node("small","常用服务"),leave,work);profile.append(eyebrow,portrait,intro,topics);
   const heading=node("div",undefined,"conciergeHeading"),title=node("div"),tools=node("div",undefined,"conciergeTools"),history=node("select");

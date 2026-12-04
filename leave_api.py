@@ -109,6 +109,7 @@ def router(connect,current):
             if previous and tuple(previous)!=values:
                 raise HTTPException(409,"本次调整已保存，请重新打开调整窗口")
             if not previous:
+                db.execute("INSERT INTO workspace_audit(action,actor,target) VALUES(?,?,?)",("调整年假",actor["name"],f"{data.employee}/{year}"))
                 db.execute("INSERT INTO leave_entries(employee,year,units,reason,actor,request_id) VALUES(?,?,?,?,?,?)",(*values,key))
         return {"ok":True}
 
@@ -148,6 +149,7 @@ def router(connect,current):
                         snapshot[str(line)]=last
                         item.update(year=year,old=old if last else None,target=target,delta=target-old)
                         if confirm and (target!=old or not last):
+                            db.execute("INSERT INTO workspace_audit(action,actor,target) VALUES(?,?,?)",("导入年假",actor["name"],f"{employee}/{year}"))
                             db.execute("INSERT INTO leave_entries(employee,year,units,reason,actor) VALUES(?,?,?,?,?)",(*key,target-old,"对账调整",actor["id"]))
                     except ValueError as exc:
                         item["error"]=str(exc)

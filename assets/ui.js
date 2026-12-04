@@ -1,5 +1,5 @@
 const el = id => document.getElementById(id);
-let setup = false, management = false;
+let setup = false, management = ["/hr","/operations"].includes(location.pathname);
 async function api(path, data) {
   const options = data === undefined ? {} : {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(data)};
   const res = await fetch("/api/" + path, options);
@@ -39,7 +39,7 @@ async function render() {
   el("entry").reset();
   el("entry").elements.password.type = "password";
   el("entry").elements.password.autocomplete = setup ? "new-password" : "current-password";
-  el("title").textContent = setup ? "创建你的工作空间" : "登录初见";
+  el("title").textContent = setup ? "创建你的工作空间" : ({"/hr":"登录 HR 管理后台","/operations":"登录产品运营后台"}[location.pathname]||"登录初见");
   el("submit").textContent = setup ? "创建并进入工作空间" : "登录";
   el("tabs").hidden = el("foot").hidden = el("forgot").hidden = setup;
   el("nameLabel").hidden = !setup;
@@ -56,7 +56,9 @@ el("entry").onsubmit = async e => {
   try {
     await api(setup ? "setup" : "login", {...data, management});
     e.target.reset();
-    await render();
+    const {user}=await api("state");
+    const home={"HR 管理员":"/hr","产品运营":"/operations","系统管理员":"/operations"}[user.role];
+    location.assign(management||setup?(user.role==="系统管理员" && location.pathname==="/hr"?"/hr":home||"/employee"):isConcierge?"/assistant":"/employee");
   } catch (err) {el("message").textContent = err.message;}
 };
 el("exit").onclick = async () => {await api("logout", {}); await render();};

@@ -156,6 +156,7 @@ async function servicePage(page,version){
     const seq=++generation,active=()=>version===pageVersion&&seq===generation;
     if(version!==pageVersion)return;
     actions.replaceChildren();panel.replaceChildren();
+    if(page==="inquiries")actions.append(action("员工回答轨迹",()=>showPage("allTraces")));
     for(const b of strip.children)b.setAttribute("aria-pressed",String(b.textContent===selected));
     let overviewTickets,overviewTasks,overviewFeedback;
     function updateCounts(){

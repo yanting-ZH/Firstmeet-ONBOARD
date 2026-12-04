@@ -1,33 +1,32 @@
-const spaces=[
-  {name:"员工服务空间",label:"EMPLOYEE WORKSPACE",pages:["chat","mywork","inbox","receipts","traces","center","org","mine"],entry:"mywork",description:"查询制度与年假，查看工单和入职任务。"},
-  {name:"HR 管理工作台",label:"HR WORKSPACE",pages:["services","inquiries","campaigns","conflicts","allTraces","library","staff","ledger"],entry:"services",description:"处理员工工单、跟进反馈，维护人员与制度。"},
-  {name:"产品运营后台",label:"PRODUCT OPERATIONS",pages:["gaps","analytics","developer","releases"],entry:"gaps",description:"诊断知识缺口，跟进改进事项与评测题。"},
-  {name:"系统管理工作台",label:"SYSTEM WORKSPACE",pages:["model","search"],entry:"search",description:"测试制度检索，管理模型连接。"}
-];
-function availableSpaces(){
-  return spaces.map(s=>directoryUser.role==="HR 管理员" ? {...s,pages:s.pages.filter(p=>!["developer","releases","analytics"].includes(p))} : s).filter((_,i)=>i===0 || directoryUser.role==="系统管理员" || (i===1 && directoryUser.role==="HR 管理员") || (i===2 && ["HR 管理员","产品运营"].includes(directoryUser.role)));
+const spaceConfig={
+  employee:{name:"员工服务空间",label:"EMPLOYEE WORKSPACE",entry:"chat",pages:["chat","mywork","inbox","receipts","traces","center","org","mine"]},
+  hr:{name:"HR 管理后台",label:"HR WORKSPACE",entry:"home",pages:["home","library","staff","ledger","inquiries","services","campaigns","conflicts"]},
+  operations:{name:"产品运营后台",label:"PRODUCT OPERATIONS",entry:"analytics",pages:["analytics","gaps","developer","releases"]}
+};
+function activeSpace(){
+  const space=spaceConfig[location.pathname.slice(1)]||spaceConfig.employee;
+  if(space===spaceConfig.operations && directoryUser.role==="系统管理员")return {...space,pages:[...space.pages,"model","audit"]};
+  return space;
 }
 function workspaceShell(page){
-  const space=availableSpaces().find(s=>s.pages.includes(page));
-  const home=page==="home";
+  const space=activeSpace();
+
   el("workspace").dataset.page=page;
-  el("spaceName").textContent=space?.name||"工作空间门户";
-  el("sectionName").textContent=space?.label||"WORKSPACE";
+  el("spaceName").textContent=space.name;
+  el("sectionName").textContent=space.label;
   el("crumbPage").textContent=el("pageTitle").textContent;
   el("refreshPage").onclick=()=>showPage(page);
   document.querySelectorAll("#menu > button[data-page]").forEach(b=>{
-    b.hidden=b.dataset.page!=="home" && (!space || !space.pages.includes(b.dataset.page));
-    if(b.dataset.page==="home")b.textContent=home?"工作空间门户":"← 返回工作空间";
+    b.hidden=!space.pages.includes(b.dataset.page);
   });
   document.querySelectorAll("#menu > .navGroup").forEach(g=>g.hidden=true);
   el("workspace").querySelector(".content").scrollTop=0;
 }
 function workspaceHome(listing){
   const cards=node("div",undefined,"portalCards");
-  for(const space of availableSpaces()){
-    const button=action("",()=>showPage(space.entry));button.className="portalCard";
-    button.append(node("small",space.label),node("h2",space.name),node("p",space.description),node("span","进入工作空间　→"));
-    cards.append(button);
+  for(const page of activeSpace().pages.filter(p=>p!=="home")){
+    const title=document.querySelector('#menu [data-page="'+page+'"]').textContent;
+    const button=action(title,()=>showPage(page));button.className="portalCard";cards.append(button);
   }
   listing.append(cards);
 }
@@ -39,4 +38,23 @@ function drawMetrics(container,values){
   container.replaceChildren(...values.map(([label,value])=>{
     const card=node("div");card.append(node("small",label),node("strong",String(value)));return card;
   }));
+}
+async function auditPage(listing,version){
+  const rows=await api("audit");
+  if(version!==pageVersion)return;
+  const kinds=[...new Set(rows.map(row=>row.action))];
+  const type=dropdown([["全部操作",""],...kinds]),start=node("input"),end=node("input");
+  start.type=end.type="date";
+  const filters=node("div",undefined,"tools"),results=node("div");
+  filters.append(labeled("操作类型",type),labeled("开始日期",start),labeled("结束日期",end));
+  listing.append(node("p","这是事实线索，不等于完整的合规认证。"),filters,results);
+  function paint(){
+    const selected=rows.filter(row=>{
+      const stamp=new Date(row.stamp);
+      return (!type.value||row.action===type.value) && (!start.value||stamp>=new Date(start.value+"T00:00:00")) &&
+        (!end.value||stamp<=new Date(end.value+"T23:59:59.999"));
+    });
+    results.replaceChildren(serviceTable(["操作","操作者","目标标识","时间"],selected.map(r=>[r.action,r.actor,r.target,new Date(r.stamp).toLocaleString()]),"当前条件下没有操作记录"));
+  }
+  type.onchange=start.onchange=end.onchange=paint;paint();
 }

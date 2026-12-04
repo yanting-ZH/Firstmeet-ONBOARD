@@ -157,6 +157,7 @@ def router(connect,current):
                 raise HTTPException(400,"请选择 10 MB 以内的非空文件")
             uid=db.execute("""INSERT INTO policies(title,category,scope,version,effective,expires,status,filename,original)
                 VALUES(?,?,?,?,?,?,'排队中',?,?)""",(*values,data.filename,raw)).lastrowid
+            db.execute("INSERT INTO workspace_audit(action,actor,target) VALUES(?,?,?)",("上传制度",current(db,request)["name"],uid))
         tasks.add_task(parse,connect,uid)
         return {"id":uid,"status":"排队中"}
 
@@ -178,6 +179,8 @@ def router(connect,current):
             if operation=="publish":
                 from policy_conflicts import guard
                 guard(db,uid)
+            if operation in ("publish","withdraw"):
+                db.execute("INSERT INTO workspace_audit(action,actor,target) VALUES(?,?,?)",({"publish":"发布制度","withdraw":"下架制度"}[operation],current(db,request)["name"],uid))
             status=rules[operation][1]
             db.execute("UPDATE policies SET status=?,error='' WHERE id=?",(status,uid))
         if operation=="retry":

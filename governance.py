@@ -140,7 +140,7 @@ def publish(db,d,data,u):
     version=current["published"]+1
     note=f"发布 v{version} · 草稿 #{d['id']} · 回归 #{run['run']} · {data.note.strip()}"
     db.execute("UPDATE release_drafts SET published=?,note=? WHERE id=?",(version,note,d["id"]))
-    db.execute("INSERT INTO operation_audit(actor_id,actor_name,action,version) VALUES(?,?,?,?)",(u["id"],u["name"],note,version))
+    db.execute("INSERT INTO operation_audit(actor_id,actor_name,action,version) VALUES(?,?,?,?)",(u["id"],u["name"],f"发布 v{version}",version))
     return {"version":version}
 
 
@@ -243,6 +243,7 @@ def router(connect,current):
         with access(request,True,True) as (db,u):
             if not data.reason.strip() or data.verdict not in ("确实冲突","不冲突"):raise HTTPException(400,"请选择结论并填写理由")
             if not any(x["key"]==data.key for x in candidates(db,pid)):raise HTTPException(409,"内容已变化，请重新核对")
+            db.execute("INSERT INTO workspace_audit(action,actor,target) VALUES(?,?,?)",("确认制度冲突",u["name"],f"{pid}/{data.key}"))
             db.execute("INSERT OR REPLACE INTO clause_reviews(key,policy,verdict,reason,actor) VALUES(?,?,?,?,?)",
                 (data.key,pid,data.verdict,data.reason.strip(),u["name"]))
             return {"ok":True}
