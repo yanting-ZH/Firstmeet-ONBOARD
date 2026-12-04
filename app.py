@@ -19,6 +19,7 @@ import uvicorn
 import directory_api
 import policy_api
 import leave_api
+import academy_api
 import feishu_api
 import model_api
 import assistant_api
@@ -139,9 +140,14 @@ async def local_access(request, call_next):
 
 
 @app.get("/")
-@app.get("/learning")
 def portal():
     return FileResponse(ROOT / "assets" / "portal.html")
+
+
+@app.get("/learning")
+@app.get("/academy")
+def academy():
+    return FileResponse(ROOT/"assets"/"academy.html")
 
 
 @app.get("/api/audit")
@@ -176,7 +182,7 @@ def state(request: Request):
     with closing(connect()) as db:
         row = current(db, request)
         return {"setup": not db.execute("SELECT 1 FROM users LIMIT 1").fetchone(),
-                "user": {k:row[k] for k in ("name","department","role")} if row else None}
+                "user": {k:row[k] for k in ("id","name","department","role")} if row else None}
 
 
 @app.post("/api/setup")
@@ -242,6 +248,7 @@ app.include_router(governance.router(connect,current))
 app.include_router(developer_api.router(connect,current))
 app.include_router(service_api.router(connect,current))
 app.include_router(assistant_api.router(connect,current))
+app.include_router(academy_api.router(connect,current))
 app.include_router(feishu_api.router(connect,current,login_session))
 app.include_router(model_api.router(connect,current))
 app.include_router(leave_api.router(connect,current))
