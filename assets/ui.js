@@ -11,15 +11,18 @@ async function api(path, data) {
   };
   signal("处理中");
   try{
-  const res = await fetch("/api/" + path, options);
-  const body = await res.json();
-  if (!res.ok) {
-    const error=Error(typeof body.detail === "string" ? body.detail : "请检查输入内容");
-    error.policyAction=res.headers.get("X-Policy-Action");
-    throw error;
-  }
-  signal(path==="logout"?"退出账号":"已完成");
-  return body;
+    const res = await fetch("/api/" + path, options);
+    const isJson=(res.headers.get("Content-Type")||"").includes("application/json");
+    const body=isJson ? await res.json() : null;
+    if (!res.ok) {
+      const message=res.status>=500?"服务端处理失败，请查看后端日志。":"请求未成功，请刷新后重试。";
+      const error=Error(typeof body?.detail==="string" ? body.detail : message+"（HTTP "+res.status+"）");
+      error.policyAction=res.headers.get("X-Policy-Action");
+      throw error;
+    }
+    if(!isJson)throw Error("服务端返回了异常格式，请刷新后重试。");
+    signal(path==="logout"?"退出账号":"已完成");
+    return body;
   }catch(err){signal("失败 · "+err.message);throw err;}
 }
 function tab(admin) {
