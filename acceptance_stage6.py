@@ -44,7 +44,7 @@ CASES = [
 ]
 
 
-def run(case):
+def run(case, *, full=False):
     question,dept,expected,source=case
     with closing(sqlite3.connect(":memory:")) as db:
         db.row_factory=sqlite3.Row
@@ -75,6 +75,7 @@ def run(case):
                     ("验收水杯制度"+name,f"每个实验水杯的报销上限为{price}元。"))
         try:
             r=answer(db,actor,question)
+            if full:return r
             titles=list(dict.fromkeys(c["title"] for c in r["claims"]))
             ok=r["kind"]==expected and all(s in titles for s in source.split("、") if s)
             if "宠物随行" in question:ok=ok and r["status"]=="部分有依据"
@@ -82,7 +83,9 @@ def run(case):
                 total=db.execute("SELECT SUM(units) FROM leave_entries WHERE employee=? AND year=?",(actor["id"],r["leave"]["year"])).fetchone()[0]
                 ok=ok and total==r["leave"]["units"]
             return [*case,r["kind"],r["status"],"、".join(titles),r["note"] or "；".join(c["quote"] for c in r["claims"]), "通过" if ok else "需复查"]
-        except Exception as exc:return [*case,"执行失败","","",getattr(exc,"detail",type(exc).__name__),"需复查"]
+        except Exception as exc:
+            if full:raise
+            return [*case,"执行失败","","",getattr(exc,"detail",type(exc).__name__),"需复查"]
 
 
 if __name__=="__main__":

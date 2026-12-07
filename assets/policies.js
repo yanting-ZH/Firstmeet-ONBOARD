@@ -23,7 +23,7 @@ async function policyPage(page, version) {
   let status="", items=data.items;
   const tabs=node("div",undefined,"policyFilters");
   if (manage) {
-    for (const label of ["全部","已发布","待发布","失败","已下架"]) {
+    for (const label of ["全部","已发布","待发布","失败","已下架","已替代","待生效"]) {
       const button=action(label,()=>{status=label==="全部"?"":label;paint();});
       tabs.append(button);
     }
@@ -41,10 +41,10 @@ async function policyPage(page, version) {
     if(pending.has(p.id))return;
     pending.add(p.id);feedback.delete(p.id);paint();
     try{
-      await api("policies/"+p.id+"/publish",{});
+      const published=await api("policies/"+p.id+"/publish",{});
       if(version!==pageVersion)return;
-      feedback.set(p.id,{message:"已发布"});
-      el("notice").textContent=p.title+" 已发布";
+      feedback.set(p.id,{message:published.status});
+      el("notice").textContent=p.title+" "+published.status;
       await refresh();
     }catch(err){
       if(version!==pageVersion)return;
@@ -84,7 +84,7 @@ async function policyPage(page, version) {
         const state=row.insertCell();state.append(node("span",p.status,"policyStatus"));
         if(p.error)state.append(node("small",p.error,"invalid"));
         const controls=row.insertCell();
-        controls.append(action("编辑",()=>policyForm(p)));
+        if(p.status!=="已替代")controls.append(action("编辑",()=>policyForm(p)));
         if (["待发布","已下架"].includes(p.status)){
           const button=action(pending.has(p.id)?"发布中…":"发布",()=>publish(p));
           button.disabled=pending.has(p.id);controls.append(button);
@@ -94,7 +94,7 @@ async function policyPage(page, version) {
           const message=node("div",result.message,"publishFeedback");message.setAttribute("role","status");
           controls.append(message);
         }
-        if (p.status==="已发布") controls.append(action("下架",()=>run(p,"withdraw")));
+        if (["已发布","待生效"].includes(p.status)) controls.append(action("下架",()=>run(p,"withdraw")));
         if (p.status==="失败") controls.append(action("重试",()=>run(p,"retry")));
       }
       cards.append(table);
@@ -162,6 +162,8 @@ async function policyDetail(uid,manage){
     const p=await api("policies/"+uid+"?manage="+manage);
     el("policyPreviewTitle").textContent=p.title;
     el("policyPreviewMeta").textContent=p.scope+" · "+p.category+" · 版本 "+p.version+" · "+p.effective+" 生效";
+    if(p.replaced_by)el("policyPreviewMeta").textContent+=" · 已由制度 #"+p.replaced_by+" 替代";
+    if(p.source_version && p.source_version!==p.version)el("policyPreviewMeta").textContent+=" · 原件标注版本 "+p.source_version+"（与登记版本不同）";
     el("policyDownload").href="/api/policies/"+uid+"/download?manage="+manage;
     el("policyBody").textContent=p.body||p.error||"正在处理，请稍后重新查看。";
     el("policyDetail").showModal();

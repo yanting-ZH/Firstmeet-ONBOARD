@@ -1,5 +1,8 @@
 """Local WeKnora v0.9.1 integration. Only indexed, visible IDs enter search."""
 from contextlib import closing
+from contextvars import ContextVar
+
+retrieval_mode=ContextVar("retrieval_mode",default="本地关键词与业务同义词")
 import logging
 import json
 import os
@@ -55,21 +58,32 @@ def sync(db, uid=None):
 
 
 def boost(db,question,docs,passages,scores,limit=8):
+    retrieval_mode.set("本地关键词与业务同义词")
     if not configured() or not docs:return
     allowed={d["id"] for d in docs}
     mapping={r["remote"]:r["policy"] for r in db.execute("SELECT remote,policy FROM wk_documents WHERE kb=?",
             (os.environ["WEKNORA_KB_ID"],)) if r["policy"] in allowed}
     ids=list(mapping)
+    increments=[0.0]*len(scores)
     for offset in range(0,len(ids),20):
         batch=ids[offset:offset+20]
-        hits=post("hybrid-search",{"query_text":question,"knowledge_ids":batch,"match_count":limit})
+        try:
+            hits=post("hybrid-search",{"query_text":question,"knowledge_ids":batch,"match_count":limit})
+            if not isinstance(hits,list) or not all(isinstance(hit,dict) for hit in hits):raise ValueError()
+        except (HTTPException,ValueError,OSError) as exc:
+            retrieval_mode.set("WeKnora 不可用，已降级为本地检索")
+            logging.warning("WeKnora retrieval unavailable (%s); using local authorized index",type(exc).__name__)
+            return False
         for rank,hit in enumerate(hits or []):
             remote=hit.get("knowledge_id")
             if remote not in batch:continue
             text=hit.get("content","")
             for i,p in enumerate(passages):
                 if p["policy"]==mapping[remote] and text and (p["text"] in text or text in p["text"]):
-                    scores[i]+=20/(rank+1)
+                    increments[i]+=20/(rank+1)
+    for i,delta in enumerate(increments):scores[i]+=delta
+    if ids:retrieval_mode.set("本地检索 + WeKnora 混合检索")
+    return bool(ids)
 
 
 def after_publish(connect,uid):

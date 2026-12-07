@@ -1,0 +1,30 @@
+{
+  "start": "2026-12-07T10:18:09.053172",
+  "dataset": "892d5ba1371e64ef9a649cc3e082b904cbba47980036dcf63e917da5a3bf5d56",
+  "model": {
+    "endpoint": "https://api.deepseek.com",
+    "model": "deepseek-flash",
+    "version": 1,
+    "temperature": 0.2,
+    "max_tokens": 1024,
+    "verified": 1
+  },
+  "method": "本机基线指令 + 本地检索 + 两次外部模型生成/核验（制度题）",
+  "samples": {
+    "示例产品部制度.md": "8cd23db05f7238a42b4dada7a02fea091ca5b5224b00b95e9fc586491ff6bced",
+    "示例人力资源部制度.md": "352f3fcbf139facdf91a576fccad61746b4dadd0fc053018dcc71044d400a1aa",
+    "示例入职指南.md": "954b67bc34401bbc6dbea8d06f5f30f5bb42c21e3e0592f2f9e77d7565a9ea83",
+    "示例年假制度.md": "25c446ae7315b409c55486dfaf751dbf6689a6a84ff64df8e2dd488239dd8cb7",
+    "示例技术部制度.md": "334893331574507ce347f75d2abc2c5c8c633d41dc06cc6410df5c7e9f2fdb5c",
+    "示例报销制度.md": "9d3c2b29145013d8b2205b2b23469f87e114c021e8b80844fc9570d33959d9b3",
+    "示例请假制度.md": "412a9dd911a4211b2e7d50351ecb1113ceca8e37a4d438b0378ed045c23b68e5",
+    "示例财务部制度.md": "9e47af4d852ae2f90bcfbc068b2ed019e0dd161b989f305453538c7ce653ac5e",
+    "示例销售部制度.md": "df5b843cb896da821358c59b6de3aac2afc7a94159807054b07eeadcf3f78038"
+  },
+  "code": {
+    "assistant_service.py": "20d4f4b1910e62b3122ba77b537ef757278ceee4956eef374f04db3c81987f61",
+    "prompt_defaults.py": "47deafbba8062a08be0040b518a27885d8b31e17264476ab9c0bb8b4163b3118",
+    "acceptance_stage6.py": "0202cb32872a533cc7efec3f0a2fd6ad830122bd8f8a40ee06173e5dcbe2195f",
+    "independent_eval.py": "0c9630e555dfc0f79171c98e670b9d61c2394f8515359cebc08325822c0e9fb4"
+  }
+}

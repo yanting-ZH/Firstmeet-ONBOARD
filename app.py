@@ -131,10 +131,16 @@ class Change(BaseModel):
 async def local_access(request, call_next):
     host = request.url.hostname
     origin = request.headers.get("origin")
-    if host not in ("localhost", "127.0.0.1") or (request.method == "POST" and
+    if host not in ("localhost", "127.0.0.1",getattr(app.state,"demo_host","127.0.0.1")) or (request.method == "POST" and
             (origin and origin != str(request.base_url).rstrip("/") or
              request.headers.get("content-type", "").split(";")[0] != "application/json")):
         return JSONResponse({"detail":"访问被拒绝"}, status_code=403)
+    if (request.method=="GET" and request.url.path.startswith("/api/")) or request.url.path=="/api/assistant/ask":
+        def refresh_due():
+            with closing(connect()) as db:return policy_api.activate_due(db)
+        activated=await asyncio.to_thread(refresh_due)
+        if activated and policy_api.weknora_search.configured():
+            for pid in activated:await asyncio.to_thread(policy_api.weknora_search.after_publish,connect,pid)
     response = await call_next(request)
     response.headers["Cache-Control"] = "no-store"
     return response
@@ -172,7 +178,7 @@ def audit_events(request:Request):
 @app.get("/hr")
 @app.get("/operations")
 def index(request:Request):
-    if request.url.path=="/employee" and request.query_params.get("page")=="chat":
+    if request.url.path=="/employee" and request.query_params.get("page") in (None,"chat"):
         return RedirectResponse("/assistant")
     allowed={"/hr":"HR 管理员","/operations":"产品运营"}
     with closing(connect()) as db:
@@ -187,7 +193,7 @@ def index(request:Request):
 def state(request: Request):
     with closing(connect()) as db:
         row = current(db, request)
-        return {"setup": not db.execute("SELECT 1 FROM users LIMIT 1").fetchone(),
+        return {"demo":getattr(app.state,"demo",False),"setup": not db.execute("SELECT 1 FROM users LIMIT 1").fetchone(),
                 "user": {k:row[k] for k in ("id","name","department","role")} if row else None}
 
 

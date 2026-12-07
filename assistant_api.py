@@ -1,6 +1,7 @@
 """Private consultation history and background answer jobs."""
 import json
 import logging
+import re
 from contextlib import closing
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
@@ -24,15 +25,39 @@ class Ask(BaseModel):
     thread:int|None=None
 
 
-def worker(connect,uid,owner):
+def standalone_question(db,uid,owner):
+    turn=db.execute("""SELECT t.thread,t.question FROM turns t JOIN consultations c ON c.id=t.thread
+        WHERE t.id=? AND c.owner=?""",(uid,owner)).fetchone()
+    question=turn["question"]
+    follow=re.fullmatch(r"(?:那|那么|换成)?([^，。！？？?]{1,18}?)(?:呢|怎么办呢)[？?]?",question)
+    if not follow:return question
+    previous=db.execute("SELECT question,result FROM turns WHERE thread=? AND id<? ORDER BY id DESC LIMIT 1",
+                        (turn["thread"],uid)).fetchone()
+    if not previous or not previous["result"]:return question
+    prior=json.loads(previous["result"])
+    if prior.get("kind") not in ("有依据回答","依据不足拒答","冲突提示"):return question
+    anchor=prior.get("resolved_question") or previous["question"]
+    subject=follow[1]
+    cities=r"北京|上海|广州|深圳|杭州|成都|南京|苏州|天津|武汉|重庆|西安"
+    if re.fullmatch(cities,subject) and re.search(cities,anchor):
+        return re.sub(cities,lambda _:subject,anchor,count=1)
+    return "关于"+anchor[:150]+"，追问："+question
+
+
+def worker(connect,uid,owner,demo=False):
     trace=service.ExecutionTrace()
     with closing(connect()) as db:
         try:
             actor=db.execute("SELECT * FROM users WHERE id=? AND enabled=1",(owner,)).fetchone()
             if not actor:raise HTTPException(403,"账号已停用")
-            q=db.execute("SELECT question FROM turns WHERE id=?",(uid,)).fetchone()[0]
+            q=standalone_question(db,uid,owner)
             from governance import live_context
-            result=service.answer(db,actor,q,trace,live_context(db,actor,q))
+            from types import SimpleNamespace
+            context=live_context(db,actor,q)
+            if demo:
+                context=SimpleNamespace(references=lambda:service.retrieve(db,actor,q),settings=None,demo_excerpt=True)
+            result=service.answer(db,actor,q,trace,context)
+            result["resolved_question"]=q
             with db:
                 db.execute("INSERT OR REPLACE INTO turn_traces VALUES(?,?)",(uid,json.dumps(trace.steps,ensure_ascii=False)))
                 db.execute("UPDATE turns SET state='完成',result=? WHERE id=?",(json.dumps(result,ensure_ascii=False),uid))
@@ -90,7 +115,7 @@ def router(connect,current):
                 tid=db.execute("INSERT INTO consultations(owner,title) VALUES(?,?)",(user["id"],q[:48])).lastrowid
             else:owned(db,tid,user)
             uid=db.execute("INSERT INTO turns(thread,question,asked_at) VALUES(?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now'))",(tid,q)).lastrowid
-        tasks.add_task(worker,connect,uid,user["id"])
+        tasks.add_task(worker,connect,uid,user["id"],getattr(request.app.state,"demo",False))
         return {"thread":tid,"turn":uid}
 
     @api.post("/search")

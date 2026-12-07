@@ -133,7 +133,7 @@ async function developerPage(version){
         selectionChanged();
       }
       selectionBar.append(all,none,count);
-      panel.append(controls,node("p","自动检查引用、关键词、回答类型和拒答预期。语义质量由人工复核，此处不执行压力测试。"),selectionBar,
+      panel.append(controls,node("p","开发回归检查引用、关键词、回答类型和拒答预期。请结合运行错误逐题查看；答案的正确性与完整性由独立评审评分。"),selectionBar,
         serviceTable(["选择","名称 / 部门","问题","预期","操作"],cases.map(c=>{
           const check=node("input");check.type="checkbox";check.checked=selected.has(c.id);check.setAttribute("aria-label","选择 "+c.name);
           checks.set(c.id,check);

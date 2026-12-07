@@ -2,6 +2,7 @@
 import weknora_search
 import base64
 import binascii
+import re
 from contextlib import closing
 from datetime import date
 from io import BytesIO
@@ -17,7 +18,7 @@ from pypdf import PdfReader
 
 CATEGORIES = ("公司制度","入职指南","报销制度","请假制度","部门制度","福利保障")
 MANAGERS = ("HR 管理员","系统管理员")
-FIELDS = "id,title,category,scope,version,effective,expires,status,error,filename"
+FIELDS = "id,title,category,scope,version,effective,expires,status,error,filename,replaced_by"
 
 
 def migrate(db):
@@ -27,6 +28,43 @@ def migrate(db):
         status TEXT NOT NULL, error TEXT NOT NULL DEFAULT '', filename TEXT NOT NULL,
         original BLOB NOT NULL, body TEXT NOT NULL DEFAULT '')""")
     db.execute("UPDATE policies SET status='排队中' WHERE status='解析中'")
+    migrate_versions(db)
+
+
+def migrate_versions(db):
+    if "replaced_by" not in {r[1] for r in db.execute("PRAGMA table_info(policies)")}:
+        db.execute("ALTER TABLE policies ADD COLUMN replaced_by INTEGER REFERENCES policies(id)")
+    # Resolve legacy duplicates by effective date, then upload order for same-day revisions.
+    active=list(db.execute("""SELECT id,title,scope,effective FROM policies WHERE status='已发布'
+                              ORDER BY effective DESC,id DESC"""))
+    latest={}
+    for pid,title,scope,effective in active:
+        if effective>date.today().isoformat():
+            db.execute("UPDATE policies SET status='待生效' WHERE id=?",(pid,))
+        elif (title,scope) in latest:
+            db.execute("UPDATE policies SET status='已替代',replaced_by=? WHERE id=?",(latest[title,scope],pid))
+        else:
+            latest[title,scope]=pid
+    db.execute("""CREATE UNIQUE INDEX IF NOT EXISTS policy_one_active ON policies(title,scope)
+                  WHERE status='已发布'""")
+
+
+def activate(db,pid):
+    row=db.execute("SELECT title,scope FROM policies WHERE id=?",(pid,)).fetchone()
+    db.execute("UPDATE policies SET status='已替代',replaced_by=? WHERE title=? AND scope=? AND status='已发布' AND id<>?",
+               (pid,*row,pid))
+    db.execute("UPDATE policies SET status='已发布',replaced_by=NULL,error='' WHERE id=?",(pid,))
+
+
+def activate_due(db):
+    today=date.today().isoformat()
+    sql="SELECT id FROM policies WHERE status='待生效' AND effective<=? ORDER BY effective,id"
+    if not db.execute(sql,(today,)).fetchone():return []
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        ids=[r[0] for r in db.execute(sql,(today,))]
+        for pid in ids:activate(db,pid)
+    return ids
 
 
 def extract(filename, raw):
@@ -133,7 +171,10 @@ def router(connect,current):
     @api.get("/{uid:int}")
     def detail(uid:int,request:Request,manage:bool=False):
         with closing(connect()) as db:
-            return dict(find(db,request,uid,manage,FIELDS+",body"))
+            row=dict(find(db,request,uid,manage,FIELDS+",body"))
+            header=re.search(r"(?m)^-\s*版本[：:]\s*([^\r\n]+)",row["body"])
+            row["source_version"]=header.group(1).strip() if header else None
+            return row
 
     @api.get("/{uid:int}/download")
     def download(uid:int,request:Request,manage:bool=False):
@@ -164,7 +205,11 @@ def router(connect,current):
     @api.post("/{uid:int}/metadata")
     def update(uid:int,data:Metadata,request:Request):
         with closing(connect()) as db,db:
-            find(db,request,uid,True,"id")
+            db.execute("BEGIN IMMEDIATE")
+            old=find(db,request,uid,True,"id,status")
+            if old["status"]=="已替代":raise HTTPException(409,"此版本已归档")
+            if old["status"]=="已发布" and db.execute("SELECT 1 FROM policies WHERE title=? AND scope=? AND status='已发布' AND id<>?",(data.title.strip(),data.scope,uid)).fetchone():
+                raise HTTPException(409,"目标名称和范围已有已发布版本，请通过新版发布完成替代")
             db.execute("UPDATE policies SET title=?,category=?,scope=?,version=?,effective=?,expires=? WHERE id=?",(*metadata(db,data),uid))
             return {"ok":True}
 
@@ -172,8 +217,8 @@ def router(connect,current):
     def transition(uid:int,operation:str,request:Request,tasks:BackgroundTasks):
         with closing(connect()) as db,db:
             db.execute("BEGIN IMMEDIATE")
-            row=find(db,request,uid,True,"status")
-            rules={"publish":(("待发布","已下架"),"已发布"),"withdraw":(("已发布",),"已下架"),"retry":(("失败",),"排队中")}
+            row=find(db,request,uid,True,"status,effective")
+            rules={"publish":(("待发布","已下架"),"已发布"),"withdraw":(("已发布","待生效"),"已下架"),"retry":(("失败",),"排队中")}
             if operation not in rules or row["status"] not in rules[operation][0]:
                 raise HTTPException(409,"当前状态无法执行此操作，请刷新")
             if operation=="publish":
@@ -182,7 +227,11 @@ def router(connect,current):
             if operation in ("publish","withdraw"):
                 db.execute("INSERT INTO workspace_audit(action,actor,target) VALUES(?,?,?)",({"publish":"发布制度","withdraw":"下架制度"}[operation],current(db,request)["name"],uid))
             status=rules[operation][1]
-            db.execute("UPDATE policies SET status=?,error='' WHERE id=?",(status,uid))
+            if operation=="publish" and row["effective"]<=date.today().isoformat():
+                activate(db,uid)
+            else:
+                if operation=="publish":status="待生效"
+                db.execute("UPDATE policies SET status=?,error='' WHERE id=?",(status,uid))
         if operation=="retry":
             tasks.add_task(parse,connect,uid)
         if operation=="publish" and weknora_search.configured():

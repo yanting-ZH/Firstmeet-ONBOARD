@@ -123,7 +123,7 @@ async function conflictPage(version,policyId){
     const message=node("p",pending?"尚有 "+pending+" 项未确认，请逐项核对。":blocked?"有 "+blocked+" 项确实冲突，请先处理制度内容或适用范围。":"已完成检查，可以发布。");
     message.setAttribute("role","status");
     const publish=devButton("发布此制度",async()=>{
-      try{await api("policies/"+id+"/publish",{});await showPage("library","制度已发布");}
+      try{const result=await api("policies/"+id+"/publish",{});await showPage("library","制度"+result.status);}
       catch(err){message.textContent=err.message;}
     });
     publish.disabled=Boolean(pending||blocked);

@@ -44,7 +44,8 @@ def verify(base):
     changed=hr(path)[0];assert not changed["review"] and changed["key"]!=candidate["key"]
     hr(path,dict(key=candidate["key"],verdict="不冲突",reason="旧页面提交"),409)
     hr(path,dict(key=changed["key"],verdict="不冲突",reason="测试不同住宿情境"));hr(f"policies/{new}/publish",{})
-    hr(f"policies/{new}/withdraw",{})
+    assert hr(f"policies/{pid}?manage=true")["status"]=="已替代"
+    pid=new
     print("PASS overlapping policies, paired clauses, publication block and invalidated confirmations")
 
     old=ops("dev/prompts")[0]["content"]
@@ -57,7 +58,7 @@ def verify(base):
     assert ops(f"governance/diff/{did}")
     with closing(app.connect()) as db,db:
         db.execute("INSERT INTO model_settings VALUES(1,'','fixture',X'00',0,100,1,1)")
-        spec=dict(name="上海住宿上限",question="上海住宿报销上限是多少",sources=["住宿报销"],keywords=["600"],department="技术部",refuse=False)
+        spec=dict(name="上海住宿上限",question="上海住宿报销上限是多少",sources=["住宿报销"],keywords=["900"],department="技术部",refuse=False)
         db.execute("UPDATE dev_cases SET spec=?",(json.dumps(spec),))
     fail=False;calls=[]
     def fixture(settings,messages,structured):
@@ -65,7 +66,7 @@ def verify(base):
         if "sources" in question:
             active=messages[0]["content"].startswith("发布验证")
             calls.append(active)
-            result={"claims":[] if active and fail else [{"i":0,"quote":"上海住宿报销上限为600元。"}]}
+            result={"claims":[] if active and fail else [{"i":0,"quote":"上海住宿报销上限为900元。"}]}
         else:result={"approved":[0],"complete":True,"conflict":[]}
         return {"answer":json.dumps(result),"model":"fixture"}
     def regress():
@@ -101,7 +102,7 @@ def verify(base):
             turn=employee(f"assistant/thread/{cid}")[0]
             if turn["state"]!="等待中":break
             time.sleep(.02)
-        assert turn["result"]["claims"][0]["quote"]=="上海住宿报销上限为600元。" and calls==[True]
+        assert turn["result"]["claims"][0]["quote"]=="上海住宿报销上限为900元。" and calls==[True]
         restored=ops("governance/restore/1",{})["id"]
         assert ops("governance/releases")["live"]==2 and not ops("governance/releases")["drafts"][0]["published"]
         ops(f"governance/publish/{restored}",dict(note,run=rid),409)

@@ -87,12 +87,17 @@ def policy_answer(db,actor,q,trace=None,experiment=None):
     trace=trace or ExecutionTrace()
     trace.begin(1)
     refs=experiment.references() if experiment else retrieve(db,actor,q)
-    trace.end("通过" if refs else "未通过",f"检索到 {len(refs)} 个可见原文片段",refs=refs)
+    from weknora_search import retrieval_mode
+    trace.end("通过" if refs else "未通过",f"{retrieval_mode.get()}；检索到 {len(refs)} 个可见原文片段",refs=refs)
     out={"status":"依据不足","claims":[],"checks":[],"note":"没找到能回答该问题的制度依据。"}
     if not refs:return out
     trace.begin(2)
     settings=experiment.settings if experiment else db.execute("SELECT * FROM model_settings WHERE id=1").fetchone()
     evidence=[dict(i=i,title=r["title"],location=r["position"],text=r["text"]) for i,r in enumerate(refs)]
+    if getattr(experiment,"demo_excerpt",False):
+        trace.end("未调用","离线演示只展示候选原文")
+        examples=[{**r,"quote":r["text"]} for r in refs[:2]]
+        return dict(status="候选原文",claims=examples,checks=[],note="离线演示 · 以下是检索到的原文，未调用生成模型或语义核验。")
     generate=experiment.generate if experiment else model_json
     prompts=experiment.prompts if experiment else DEFAULTS
     draft=generate(settings,prompts["generate"],{"question":q,"sources":evidence})

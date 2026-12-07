@@ -57,6 +57,20 @@ async function render() {
   el("tabs").hidden = el("foot").hidden = el("forgot").hidden = setup;
   el("nameLabel").hidden = !setup;
   el("entry").elements.name.required = setup;
+  document.getElementById("demoEntry")?.remove();
+  if(state.demo){
+    const entry=node("div",undefined,"devActions");entry.id="demoEntry";
+    entry.append(node("small","独立演示 · 虚构数据 · 重启演示可重置"));
+    for(const [space,label,path] of [["employee","体验员工","/assistant"],["hr","体验 HR","/hr"],["operations","体验运营","/operations"]]){
+      const b=action(label,async()=>{try{await api("demo/enter",{space});location.assign(path);}catch(e){el("message").textContent=e.message;}});
+      b.type="button";entry.append(b);
+    }
+    el("entry").prepend(entry);
+  }else if(!setup && location.pathname==="/operations" && location.hostname==="127.0.0.1"){
+    const entry=node("div");entry.id="demoEntry";
+    const link=node("a","打开独立演示工作台");link.href="http://127.0.0.1:8779/operations";
+    entry.append(link,node("small","　需先运行 demo.py"));el("entry").prepend(entry);
+  }
   tab(management);
 }
 el("employee").onclick = () => tab(false);

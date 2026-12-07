@@ -21,7 +21,7 @@ function buildConcierge(listing,pane,ask){
   const identity=node("span",directoryUser.name,"conciergeIdentity");
   identity.prepend(node("i",Array.from(directoryUser.name)[0]));
   const mark=node("i",undefined,"deskMark");mark.append(deskIcon("leaf"));
-  bar.append(mark,node("b","初见"),node("span","ONBOARD","deskWordmark"),node("span","员工服务中心","deskLabel"),conciergeLink("产品学习","/academy"),conciergeLink("工作台","/employee"),identity,action("退出",()=>el("exit").click()));
+  bar.append(mark,node("b","初见"),node("span","ONBOARD","deskWordmark"),node("span","员工服务中心","deskLabel"),conciergeLink("产品学习","/academy"),conciergeLink("工作台","/employee?page=mywork"),identity,action("退出",()=>el("exit").click()));
   const grid=node("div",undefined,"conciergeGrid"),profile=node("section",undefined,"conciergeProfile");
   const portrait=node("div",undefined,"robotPortrait"),robot=robotIcon(),status=node("span","等待提问");
   status.setAttribute("role","status");
