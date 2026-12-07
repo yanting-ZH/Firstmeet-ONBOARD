@@ -137,7 +137,8 @@ async function developerPage(version){
     }
   }
   for(const t of devTabs)tabs.append(svcAction(t,()=>render(t)));
-  await render(devTabs[0]);
+  const initialTab=new URLSearchParams(location.search).get("tab");
+  await render(devTabs.includes(initialTab)?initialTab:devTabs[0]);
 }
 
 function devCaseEditor(c,depts,url,refresh){

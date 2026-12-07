@@ -61,7 +61,7 @@ async function chatPage(version){
   pane.append(feed,form);
   const concierge=buildConcierge(listing,pane,ask);
   form.querySelector("small").prepend(deskIcon("shield"));
-  let busy=false;
+  let busy=false,submittedTurn=null;
   function waiting(on){concierge.setThinking(on);busy=on;send.disabled=on;send.textContent=on?"⟳":"↑";send.classList.toggle("waiting",on);send.setAttribute("aria-busy",String(on));send.setAttribute("aria-label",on?"正在等待回答":"发送");}
   async function recent(){
     const threads=await api("assistant/recent");if(version!==pageVersion)return;
@@ -73,6 +73,8 @@ async function chatPage(version){
     rows.forEach(t=>feed.append(node("p",t.question,"question"),drawAnswer(t)));
     const pending=rows.some(t=>t.state==="等待中");waiting(pending);
     feed.scrollTop=feed.scrollHeight;
+    const own=rows.find(t=>t.id===submittedTurn && t.state!=="等待中");
+    if(own){submittedTurn=null;document.dispatchEvent(new CustomEvent("guide-answer",{detail:{id:own.id,state:own.state}}));}
     if(pending)chatTimer=setTimeout(()=>read().catch(fail),1000);
   }
   function fail(err){if(version===pageVersion){waiting(false);el("notice").textContent=err.message;}}
@@ -82,7 +84,7 @@ async function chatPage(version){
     try{
       const data=await api("assistant/ask",{thread:currentChat,question:q.trim()});
       if(version!==pageVersion)return;
-      currentChat=data.thread;input.value="";
+      submittedTurn=data.turn;currentChat=data.thread;input.value="";
       await recent();await read();
     }catch(err){fail(err);}
   }

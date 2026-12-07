@@ -91,7 +91,7 @@ def router(connect,current):
             else:owned(db,tid,user)
             uid=db.execute("INSERT INTO turns(thread,question,asked_at) VALUES(?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now'))",(tid,q)).lastrowid
         tasks.add_task(worker,connect,uid,user["id"])
-        return {"thread":tid}
+        return {"thread":tid,"turn":uid}
 
     @api.post("/search")
     def search(data:Ask,request:Request,employee:int|None=None):

@@ -19,6 +19,7 @@ import uvicorn
 import directory_api
 import policy_api
 import leave_api
+import guide_api
 import academy_api
 import feishu_api
 import model_api
@@ -150,6 +151,11 @@ def academy():
     return FileResponse(ROOT/"assets"/"academy.html")
 
 
+@app.get("/guide")
+def guide():
+    return FileResponse(ROOT/"assets"/"guide.html")
+
+
 @app.get("/api/audit")
 def audit_events(request:Request):
     with closing(connect()) as db:
@@ -248,6 +254,7 @@ app.include_router(governance.router(connect,current))
 app.include_router(developer_api.router(connect,current))
 app.include_router(service_api.router(connect,current))
 app.include_router(assistant_api.router(connect,current))
+app.include_router(guide_api.router(connect,current))
 app.include_router(academy_api.router(connect,current))
 app.include_router(feishu_api.router(connect,current,login_session))
 app.include_router(model_api.router(connect,current))

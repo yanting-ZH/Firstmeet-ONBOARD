@@ -2,6 +2,15 @@ const el = id => document.getElementById(id);
 let setup = false, management = ["/hr","/operations"].includes(location.pathname);
 async function api(path, data) {
   const options = data === undefined ? {} : {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(data)};
+  const tracked=window!==top && (data!==undefined || document.documentElement.dataset.guideInteraction);
+  const signal=status=>{
+    if(!tracked)return;
+    if(status==="处理中")document.documentElement.dataset.guideRequest="1";
+    else delete document.documentElement.dataset.guideRequest;
+    document.dispatchEvent(new CustomEvent("guide-request",{detail:status}));
+  };
+  signal("处理中");
+  try{
   const res = await fetch("/api/" + path, options);
   const body = await res.json();
   if (!res.ok) {
@@ -9,7 +18,9 @@ async function api(path, data) {
     error.policyAction=res.headers.get("X-Policy-Action");
     throw error;
   }
+  signal(path==="logout"?"退出账号":"已完成");
   return body;
+  }catch(err){signal("失败 · "+err.message);throw err;}
 }
 function tab(admin) {
   management = admin;
