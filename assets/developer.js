@@ -117,16 +117,35 @@ async function developerPage(version){
         const i=imports.find(i=>i.turn===Number(importer.value));if(i)devCaseEditor(i,overview.departments,"dev/imports/"+i.turn,refresh);
         else el("notice").textContent="请选择已在反馈或缺口页确认脱敏的题目。";
       }));
-      panel.append(controls,node("p","自动检查引用、关键词、回答类型和拒答预期。语义质量由人工复核，此处不执行压力测试。"),
+      const checks=new Map(),selectionBar=node("div",undefined,"devControls"),count=node("span");
+      count.setAttribute("role","status");
+      const all=action("全选",()=>setAll(true)),none=action("全不选",()=>setAll(false));
+      function selectionChanged(){
+        count.textContent="已选 "+selected.size+" / "+cases.length+" 题";
+        all.disabled=selected.size===cases.length;none.disabled=selected.size===0;
+      }
+      function setAll(checked){
+        selected.clear();
+        for(const [id,check] of checks){
+          check.checked=checked;
+          if(checked)selected.add(id);
+        }
+        selectionChanged();
+      }
+      selectionBar.append(all,none,count);
+      panel.append(controls,node("p","自动检查引用、关键词、回答类型和拒答预期。语义质量由人工复核，此处不执行压力测试。"),selectionBar,
         serviceTable(["选择","名称 / 部门","问题","预期","操作"],cases.map(c=>{
           const check=node("input");check.type="checkbox";check.checked=selected.has(c.id);check.setAttribute("aria-label","选择 "+c.name);
-          check.onchange=()=>{if(check.checked)selected.add(c.id);else selected.delete(c.id);};
+          checks.set(c.id,check);
+          check.onchange=()=>{if(check.checked)selected.add(c.id);else selected.delete(c.id);selectionChanged();};
           const buttons=node("div",undefined,"devActions");
           buttons.append(action("编辑",()=>devCaseEditor(c,overview.departments,"dev/cases/"+c.id,refresh)),action("删除",()=>{
             formPanel("删除评测题",[node("p",c.name)],"确认删除",async()=>{await api("dev/cases/"+c.id+"/delete",{});selected.delete(c.id);await refresh();});
           }));
           return [check,c.name+" · "+c.department,node("p",c.question,"devExcerpt"),c.refuse?"应拒答":c.kind||"正常回答",buttons];
         }),"暂无评测题"));
+      for(const id of selected)if(!checks.has(id))selected.delete(id);
+      selectionChanged();
     }else{
       const runs=await api("dev/runs");if(!active())return;
       if(!runs.length){panel.append(node("p","暂无评测运行记录。"));return;}
