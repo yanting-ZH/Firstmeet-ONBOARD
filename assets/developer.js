@@ -1,5 +1,12 @@
 const devTabs=["检索调试","切片管理","Prompt 管理","评测集","运行记录"];
 const devPromptLabels={
+  career:["职业背景定制介绍","依据学员经历生成有事实边界的面试介绍。"],
+  route:["个性化学习路线","按教材模块名称和投入工时制定路线。"],
+  decision:["项目决策实训点评","按原始维度评分并逐字引用学员表述。"],
+  interview:["模拟面试与复盘","按当前任务追问或生成学习复盘。"],
+  explain:["学习划词解释","解释选文、给出假设例子与边界。"],
+  discuss:["学习助手连续对话","结合已提供上下文回答本次追问。"],
+  planner:["意图路由 · 规则参考","本机代码负责路由与权限，本项仅记录设计。"],
   generate:["生成回答","从候选原文提取结论和引用。"],
   audit:["核验回答","检查结论是否有依据、是否完整及是否存在冲突。"],
   protocol:["通用输出约束","生成与核验共同使用的输出格式及资料处理指令。"]
@@ -84,13 +91,13 @@ async function developerPage(version){
         const card=devCard(title);card.append(node("p",desc),labeled("指令内容",fields[key]));editors.append(card);
       }
       const fill=()=>{const v=versions.find(item=>item.id===Number(select.value));meta.textContent=leaveTime(v.stamp)+" · "+v.actor+" · "+v.reason;
-        for(const key of Object.keys(fields))fields[key].value=v.content[key];};
+        for(const key of Object.keys(fields)){fields[key].value=v.content[key]??"";fields[key].placeholder="此版本未自定义，沿用系统规则";}};
       select.onchange=fill;fill();
       const reason=textField();reason.required=true;reason.maxLength=1000;
       panel.append(labeled("载入版本",select),meta,node("small","意图与权限判断使用本机规则。在线版本 v"+overview.live_prompt+"，草稿可在 Prompt 发布页运行回归。"),editors,labeled("修改原因",reason),
         devButton("另存为新草稿版本",async()=>{
           if(!reason.reportValidity())return;
-          const content=Object.fromEntries(Object.entries(fields).map(([k,f])=>[k,f.value]));
+          const content=Object.fromEntries(Object.entries(fields).filter(([k,f])=>["generate","audit","protocol"].includes(k)||f.value.trim()).map(([k,f])=>[k,f.value]));
           await api("dev/prompts",{content,reason:reason.value});await refresh();
         }));
       const compare=devCard("A/B 对比"),a=dropdown(options,1),b=dropdown(options,versions[0].id);

@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 import dev_index
 from dev_evaluation import run_cases
 from prompt_defaults import DEFAULTS
+from handbook_prompts import LABELS
 from service_api import NOW, rows
 
 
@@ -214,7 +215,7 @@ def router(connect,current):
     @api.post("/prompts")
     def save_prompt(data:Prompt,request:Request):
         with access(request,True) as (db,u):
-            if set(data.content)!=set(DEFAULTS) or not data.reason.strip() or any(not v.strip() or len(v)>12000 for v in data.content.values()):
+            if not set(DEFAULTS)<=set(data.content)<=set(LABELS) or not data.reason.strip() or any(not v.strip() or len(v)>12000 for v in data.content.values()):
                 raise HTTPException(400,"请完整填写每项指令和修改原因")
             vid=db.execute("INSERT INTO dev_prompts(content,actor,reason) VALUES(?,?,?)",(dump(data.content),u["name"],data.reason)).lastrowid
             from governance import live,active_prompt,freeze_draft

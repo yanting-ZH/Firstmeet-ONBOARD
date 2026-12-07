@@ -8,6 +8,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 from pydantic import BaseModel, Field
 
 import assistant_service as service
+from handbook_prompts import LABELS
 from dev_evaluation import run_cases
 from dev_index import search, fingerprint
 from operations import dashboard
@@ -175,7 +176,7 @@ def router(connect,current):
                 for label,v in (("A",d["a"]),("B",d["b"])):
                     result[label+" 版本"]=v
                     for k,text in json.loads(db.execute("SELECT content FROM dev_prompts WHERE id=?",(v,)).fetchone()[0]).items():
-                        result[label+" · "+{"generate":"生成","audit":"核验","protocol":"输出约束"}[k]]=text
+                        result[label+" · "+LABELS.get(k,k)]=text
                 for r in db.execute("SELECT policy,source,chunks FROM release_indexes WHERE draft=?",(d["id"],)):
                     result["切片索引 #"+str(r["policy"])]=fingerprint([r["source"],r["chunks"]])[:12]
                 return result
