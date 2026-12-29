@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN" class="concierge">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="体验初见员工服务平台。向小初咨询报销与休假，核对制度原文，再把问题转给 HR。">
+  <title>初见 Onboard · 互动演示</title>
+  <link rel="icon" href="assets/xiaochu.svg">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/concierge.css">
+  <link rel="stylesheet" href="assets/preview.css">
+  <script defer src="assets/concierge.js"></script>
+  <script defer src="assets/preview.js"></script>
+</head>
+<body>
+  <main id="workspace">
+    <div id="listing">
+      <nav class="conciergeBar" aria-label="演示工具">
+        <i class="deskMark"><i data-icon="leaf"></i></i>
+        <b>初见</b><span class="deskWordmark">ONBOARD</span>
+        <span class="deskLabel">员工服务中心</span>
+        <button id="watch" type="button">三分钟演示</button>
+        <a href="https://github.com/yanting-ZH/Firstmeet-ONBOARD" target="_blank" rel="noopener">GitHub ↗</a>
+        <button id="reset" type="button">重置体验</button>
+      </nav>
+      <div class="conciergeGrid">
+        <section class="conciergeProfile" aria-label="小初">
+          <div class="profileLabel"><i data-icon="phones"></i>YOUR WORK COMPANION</div>
+          <div class="robotPortrait">
+            <div class="robotStage"><img src="assets/xiaochu.svg" alt="小初"></div>
+            <span>小初在这里，随时为你解答</span>
+          </div>
+          <div class="profileIntro">
+            <small class="profileHello">很高兴见到你</small>
+            <h2>我是小初，<br>你的工作好帮手。</h2>
+            <p>从入职第一天，到工作中的每一天，<br>有不清楚的事，都可以问我。</p>
+            <div class="profileAssurances">
+              <span><i data-icon="book"></i>制度有据可查</span>
+              <span><i data-icon="shield"></i>虚构员工数据</span>
+            </div>
+          </div>
+          <div class="topicList">
+            <small>常用服务</small>
+            <button id="travel"><i data-icon="book"></i>上海出差住宿标准</button>
+            <button id="work"><i data-icon="task"></i><span>我的工单</span></button>
+          </div>
+        </section>
+        <section class="conversation" aria-label="员工咨询">
+          <div class="conciergeHeading">
+            <i data-icon="chat"></i>
+            <img class="mobileAssistant" src="assets/xiaochu.svg" alt="">
+            <div><h1>和小初聊聊</h1><p>互动演示 · 使用示例制度与预设回答</p></div>
+            <div class="conciergeTools"><button id="restart">＋ 新咨询</button></div>
+          </div>
+          <div class="chatFeed" role="log" aria-label="咨询记录"></div>
+          <form class="composer">
+            <textarea aria-label="你的问题" placeholder="试着问我：上海出差住宿上限是多少？" maxlength="300"></textarea>
+            <button type="submit" aria-label="发送" class="primary">↑</button>
+            <small><i data-icon="shield"></i>输入只在当前页面处理</small>
+            <small>可体验制度引用、年假查询和工单流转。刷新页面即可清空记录。</small>
+          </form>
+        </section>
+      </div>
+    </div>
+  </main>
+  <dialog id="previewDialog" aria-labelledby="panelTitle">
+    <div class="panelHeader dialogHead">
+      <h2 id="panelTitle"></h2>
+      <button type="button" aria-label="关闭" class="dialogClose">×</button>
+    </div>
+    <div id="panelBody"></div>
+  </dialog>
+</body>
+</html>
