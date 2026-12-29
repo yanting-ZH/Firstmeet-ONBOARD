@@ -223,7 +223,10 @@ document.getElementById("watch").onclick = () => {
   video.play().catch(() => { /* Playback is also available via native controls. */ });
 };
 dialog.querySelector(".dialogClose").onclick = () => dialog.close();
-dialog.onclose = () => panel.replaceChildren();
+dialog.onclose = () => {
+  // The close event may arrive after another panel has already opened.
+  if (!dialog.open) panel.replaceChildren();
+};
 document.getElementById("work").onclick = () => openTickets();
 document.getElementById("travel").onclick = () => ask("上海出差住宿上限是多少？");
 document.getElementById("restart").onclick = startChat;
